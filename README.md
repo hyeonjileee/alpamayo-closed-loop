@@ -16,11 +16,11 @@ Both are evaluated against the released model (**Baseline**) on the same 441 NuR
 ```bash
 git clone https://github.com/hyeonjileee/alpamayo-closed-loop.git
 cd alpamayo-closed-loop
-pip install -r requirements.txt     # Pillow and numpy, for the GIFs
+python3 -m pip install -r requirements.txt   # Pillow and numpy, for the GIFs (Python 3.10 or later)
 bash scripts/reproduce.sh
 ```
 
-This needs only a CPU and takes about 2 minutes; a clean checkout took 127 s on Ubuntu 22.04 with Python 3.12.
+This needs only a CPU and takes about 2 minutes; a clean checkout took 127 s on Ubuntu 22.04 with Python 3.12, and Python 3.10 gives the same GIFs byte for byte.
 
 | Step | Output |
 |---|---|
@@ -121,7 +121,7 @@ Two levels are provided. Nothing is retrained in either; the released weights ar
 
 | Command | What it does | Needs | Time |
 |---|---|---|---|
-| `bash scripts/reproduce.sh` | Rebuilds the tables and GIFs from the logged results | CPU, Python 3, Pillow, numpy | ~2 min |
+| `bash scripts/reproduce.sh` | Rebuilds the tables and GIFs from the logged results | CPU, Python 3.10+, Pillow, numpy | ~2 min |
 | `bash scripts/reproduce.sh --full` | Re-runs the closed-loop evaluation of Baseline, V1 and V2 on the 441 scenes, then rebuilds the tables from the new runs | GPU, Docker, data and weights (below) | most of a day per model on one GPU |
 
 ### `--full`: re-run the closed-loop evaluation
@@ -239,7 +239,7 @@ It also prints, for each re-run model, the committed and new pass counts and mea
 | AlpaSim | Simulator and scorer at `1b024f0` (PR #215). The driver-side packages inside the images come from `9177bd0` (alpasim-driver 0.51.0, alpasim_grpc 0.54.0, alpasim_utils 0.52.0). |
 | Alpamayo 1.5 | `nvidia/Alpamayo-1.5-10B` at revision `7aba8293c09993f2e125c6819df05d7fa3e873ea` |
 | DINOv3 code | facebookresearch/dinov3 at `6876159a11b4df116f30f667f8c9888617df0751` |
-| Default reproduction | Python 3.8 or later (tables), plus Pillow and numpy (GIFs; tested with Pillow 12.3.0 and numpy 2.5.1) |
+| Default reproduction | Python 3.8 or later (tables); Python 3.10 or later with Pillow and numpy (GIFs). Tested with Pillow 12.3.0 and numpy 2.5.1 (Python 3.12) or numpy 2.2.6 (Python 3.10); the GIFs are identical byte for byte. |
 
 ## Data, weights and licences
 
