@@ -1,0 +1,73 @@
+# V2 = VAIL++ (10-31 final submission) on top of V1:
+#   /app/jm_b858q3/route_nav  replaced by the V2 version (hybrid fsm9 route sentence, blind-zone gap, route guard)
+#   /app/jm_sft               LoRA merge (G1 225), value-function driver, speed layer fv2c, vision module v1.5 + E6,
+#                             vision guard VG1 (ESCAPE, EDGE_BARRIER), VRAM options
+#   environment               below (16-tick replan, guard / vision / VRAM switches)
+# The submitted image was built as a chain of overlay layers on V1 (dagger_p4b -> ... -> eb3v -> +16 ticks); every
+# layer only wrote into /app/jm_sft and /app/jm_b858q3, so this single overlay gives the same files (sha256 per file
+# in environment/layouts/v2.tsv). The image digest differs from the submitted one (different layer history).
+# Build with `environment/build_images.sh v2`; the context comes from environment/assemble.py.
+ARG V1=vail/v1:20260923
+FROM ${V1}
+COPY --chown=10001:10001 app/jm_b858q3/route_nav /app/jm_b858q3/route_nav
+COPY --chown=10001:10001 app/jm_sft /app/jm_sft
+ENV JM_FIXED_CACHE_TICKS=16 \
+    JM_SFT_LORA=/app/jm_sft/lora.pt \
+    JM_SFT_RANK=16 \
+    JM_SFT_ALPHA=32 \
+    JM_ROUTE_GUARD=on \
+    JM_GUARD_REACH=1 \
+    JM_GUARD_ESC=1 \
+    JM_GUARD_HGATE=1 \
+    JM_GUARD_TF=1 \
+    JM_GUARD_TF_ALAT=2 \
+    JM_GUARD_TF_RELEASE=ahead \
+    JM_GUARD_TF_DONE=5 \
+    JM_GUARD_TF_TMAX=14 \
+    JM_GUARD_TF_DMAX=4 \
+    JM_GUARD_TF_VMAX=16 \
+    JM_GUARD_TF_CLAMP=3 \
+    JM_GUARD_TF_CLAMP_S=4 \
+    JM_GUARD_TF_BEND=10 \
+    JM_GUARD_TF_COC=1 \
+    JM_VF_MODEL=/app/jm_sft/vf_model.npz \
+    JM_VF_MARGIN=99 \
+    JM_VF_FORCE_DEFAULT=0 \
+    JM_GATE_NOISE_SCALE=1.0 \
+    JM_VF_RULE=pareto \
+    JM_VF_HEADS_DIR=/app/jm_sft/heads \
+    JM_VF_COOLDOWN=0 \
+    JM_VF_SIDE_VETO=0 \
+    JM_VF_GO_COC_VETO=0 \
+    JM_VF_LK_COOLDOWN=0 \
+    JM_VF_COLL_THR=0 \
+    JM_VF_COLL_MODEL=/app/jm_sft/coll_model.npz \
+    JM_VF_AGREE=0 \
+    JM_VF_LOG_Q3=0 \
+    JM_VF_HEAD_SAFETY=0 \
+    JM_VF_KRULE="" \
+    JM_VF_SPEED=fv2 \
+    JM_GUARD_TF_BLIND=1 \
+    JM_GUARD_TF_BLIND_MINGAP=15 \
+    JM_GUARD_TF_BLIND_R=8 \
+    JM_VM=1 \
+    JM_VM_EVERY=4 \
+    JM_VG1=1 \
+    JM_VG1_LON=1 \
+    JM_VG1_LC=0 \
+    JM_VG1_RULES=ESCAPE,EDGE_BARRIER \
+    JM_VM_CKPT=/app/jm_sft/vm/vm_v1.5.pt \
+    JM_VM_DEEP=/app/jm_sft/vm/vm_e6_deep.pt \
+    JM_VG1_EDGE_V4=0 \
+    JM_VG1_EDGE_MINV=0 \
+    JM_VG1_EDGE3=0 \
+    JM_VG1_EB2=1 \
+    JM_VG1_EB3=1 \
+    PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+    JM_OPT_TRIM_DINO=1 \
+    JM_OPT_BF16_AUX=1 \
+    JM_OPT_NO_REAR=1 \
+    JM_OPT_SHARED_PREFIX=0
+WORKDIR /tmp
+ENTRYPOINT ["python", "/app/jm_sft/entrypoint_vf.py"]
+CMD []

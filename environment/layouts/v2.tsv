@@ -26,14 +26,14 @@ image_path	bytes	sha256	kind	source	repo_sha256_if_changed
 /app/jm_b858q3/route_nav/adapters/service.py	15723	cc93d8c055651be6ea19ff3781c032e48e917f0802d78bc4745b8c1a31ff128a	code	src/vail_alpasim/driver/nav/route_nav/adapters/service.py	
 /app/jm_b858q3/route_nav/alpamayo15.py	5633	dd019886eab8faa96ba4bbe94b0e78d570c4d632e88eb450bdc672ca0b9a7c08	code	src/vail_alpasim/driver/nav/route_nav/alpamayo15.py	
 /app/jm_b858q3/route_nav/blindzone.py	5960	583c93d09b52edd01893d7a234b8ff800dac1e160517f47f9d82d8292a0b8af1	code	src/vail_alpasim/driver/nav/route_nav/blindzone.py	
-/app/jm_b858q3/route_nav/config.py	7477	61cb2fcb8fe1eb492bd84fa40fabd5f335f24ed43942dbbaeed362f086e8a3ce	code	src/vail_alpasim/driver/nav/route_nav/config.py	
+/app/jm_b858q3/route_nav/config.py	7477	61cb2fcb8fe1eb492bd84fa40fabd5f335f24ed43942dbbaeed362f086e8a3ce	code	src/vail_alpasim/driver/nav/route_nav/config.py	7b450ba2498471726923170edeee309bb111165faaf9f31b4410554a56600aec
 /app/jm_b858q3/route_nav/detector.py	10221	b2007960cd7e2ef86bc9b9d90282f1c6cf2581789a539725e6d56a2c96d69ff9	code	src/vail_alpasim/driver/nav/route_nav/detector.py	
-/app/jm_b858q3/route_nav/engine.py	21765	57b83df077f036f93d292592bf8d56bb036dd6fd25c1b90090024bc3b4fe46f3	code	src/vail_alpasim/driver/nav/route_nav/engine.py	
+/app/jm_b858q3/route_nav/engine.py	21765	57b83df077f036f93d292592bf8d56bb036dd6fd25c1b90090024bc3b4fe46f3	code	src/vail_alpasim/driver/nav/route_nav/engine.py	1b9c9b425deca33eb2aaeeba096dffac3d07d94c21b1202785e8e98e8ed6d8a8
 /app/jm_b858q3/route_nav/formatter.py	3198	02afbe70d68668ec489e64cba13a72450eb21cb778ebf7e13f9dcfa4f8850388	code	src/vail_alpasim/driver/nav/route_nav/formatter.py	
 /app/jm_b858q3/route_nav/geometry.py	5836	943530453a7011a4fe6d8a0138e74bf5a89f272d6d384980366a29b1e23ef638	code	src/vail_alpasim/driver/nav/route_nav/geometry.py	
 /app/jm_b858q3/route_nav/hybrid_fsm9.py	37888	244437f02c0613a0d6aa21beddc206267c27be18d3a3502432a37bfdf19606cf	code	src/vail_alpasim/driver/nav/route_nav/hybrid_fsm9.py	
 /app/jm_b858q3/route_nav/prompt_context.py	2958	37e5c93fc912445f1d61a0179a775f9943b91e9332e9f8263220849b8a6c2fd1	code	src/vail_alpasim/driver/nav/route_nav/prompt_context.py	
-/app/jm_b858q3/route_nav/route_guard.py	60768	eb56388ed018e0dcafb182273206164084d847177facd582b0bf6a443fd14d86	code	src/vail_alpasim/harness/route_guard.py	16d064a388457dc5be18daec0bba289f20f62fcac0b998fb95d4415f3fb2305a
+/app/jm_b858q3/route_nav/route_guard.py	60768	eb56388ed018e0dcafb182273206164084d847177facd582b0bf6a443fd14d86	code	src/vail_alpasim/harness/route_guard.py	d9b8ec3093498d72a7aa162cc79e9da002897b7e2afb9a794225bce04f304355
 /app/jm_b858q3/route_nav/tracker.py	22670	e7ae995bc960117ce5df568fffc7fe4f0f518cabb634fba952c086f5c5ae09a6	code	src/vail_alpasim/driver/nav/route_nav/tracker.py	
 /app/jm_b858q3/route_nav/types.py	4734	1b93f1869463545f7e60445b9cfa3e1508a9e3e46ad5b6ea7cdf1cec3006e544	code	src/vail_alpasim/driver/nav/route_nav/types.py	
 /app/jm_b858q3/verify.py	714	c6682addbfcc4ab02383cd4e5b94be88bfe3da89592f2f45dbba8274a511b88b	code	src/vail_alpasim/driver/entry/v1/verify.py	
@@ -669,7 +669,7 @@ image_path	bytes	sha256	kind	source	repo_sha256_if_changed
 /app/jm_sft/dinov3_repo/dinov3/utils/dtype.py	1070	0c53f5cc155ea7e9899bc611493193fef9b985f23cb7d990401e22c363ac4419	fetch	facebookresearch/dinov3 (GitHub, DINOv3 License)	
 /app/jm_sft/dinov3_repo/dinov3/utils/utils.py	3898	d6fe7fe621b2ae3db89e3af588fbee0c78afe2130f4548dff87c94cbd734fe40	fetch	facebookresearch/dinov3 (GitHub, DINOv3 License)	
 /app/jm_sft/entrypoint.py	3827	9b934fbfe77b62114fb958fe0052487ff1598d505a2b05a373da1f36d3be7171	code	src/vail_alpasim/driver/entry/v2/entrypoint.py	
-/app/jm_sft/entrypoint_vf.py	67708	636f9a7a008d0c50c979c1498fd7c2cfdb252176ee373cf472e0757319b6cef3	code	src/vail_alpasim/driver/entry/v2/entrypoint_vf.py	ed4e25b637f3b23e9ef47fd486400397c57a36303255c7401a1d254cb24587a1
+/app/jm_sft/entrypoint_vf.py	67708	636f9a7a008d0c50c979c1498fd7c2cfdb252176ee373cf472e0757319b6cef3	code	src/vail_alpasim/driver/entry/v2/entrypoint_vf.py	ceef243fc7a04ab561f851b64d755fce0d6499d76e158e715be6b462688479d4
 /app/jm_sft/gate_features.py	5687	135f737c55e5ba25074cbcaa7df184a0969dcab80168c959f47fd73b49d98dc4	code	src/vail_alpasim/driver/value_fn/gate_features.py	
 /app/jm_sft/geo_cands.py	4942	61fbd2cff348be07816435a0a780497a70b4680f767767f2c0463be430930c68	code	src/vail_alpasim/driver/value_fn/geo_cands.py	
 /app/jm_sft/heads/front.pt	611053	2faf7d47cb9a6c8075d1a8487519fdef0107004d78e020868f026b87ad4c365e	weight	release:small_weights.tar.gz	
@@ -677,15 +677,15 @@ image_path	bytes	sha256	kind	source	repo_sha256_if_changed
 /app/jm_sft/heads/rear.pt	696965	5d2937e8e937789c59933b7b22d28769b17b335c0b1b2142688c12d0eaa5e820	weight	release:small_weights.tar.gz	
 /app/jm_sft/heads/side_left.pt	697485	3f0122e57046fa8fbb0d70e34ed7b069aa67461224926ee55f88aacce842d46d	weight	release:small_weights.tar.gz	
 /app/jm_sft/heads/side_right.pt	697589	842349136d7532093346086d3b2f2c00bc8f330ee766510cab438a8beb780211	weight	release:small_weights.tar.gz	
-/app/jm_sft/heads_rt.py	13651	a89ae99478b55bbb7d0bb2b0fe38a365d48734c6384671a0b3b45060e3e57509	code	src/vail_alpasim/harness/speed/heads_rt.py	
+/app/jm_sft/heads_rt.py	13651	a89ae99478b55bbb7d0bb2b0fe38a365d48734c6384671a0b3b45060e3e57509	code	src/vail_alpasim/harness/speed/heads_rt.py	46f2ed88d9a81a9cd3cd25548ac193497cc4739f95f39e86cace3121db557b76
 /app/jm_sft/lora.pt	104414149	19fea037a13c4f8438641808d6ccdd2b402ab5313ea791ebd1b45bed683236d9	weight	release:lora_g1s225.pt	
 /app/jm_sft/lora.py	4931	d6f7faf3272a3bd6c37811f2346b31225b68ce5e42e9be734d4538cd64ab5440	code	src/vail_alpasim/driver/sft/lora.py	
 /app/jm_sft/resnet18-f37072fd.pth	46830571	f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec	weight	https://download.pytorch.org/models/resnet18-f37072fd.pth	
-/app/jm_sft/speed_layer.py	7774	6bfe689601e28e74e653321cf476d5207452d87605316b2892060d6da0dbdb24	code	src/vail_alpasim/harness/speed/speed_layer.py	474abc889752125a726b3a0c2520b022bc9894309277558eaa4db138e46a1a29
+/app/jm_sft/speed_layer.py	7774	6bfe689601e28e74e653321cf476d5207452d87605316b2892060d6da0dbdb24	code	src/vail_alpasim/harness/speed/speed_layer.py	79dd1aeb81278279cbca288e1ccc604dc9dedcfa51261e95aa5dd8ad019dbddb
 /app/jm_sft/vf_features.py	6904	0bd2d87566baf9a8f0447f18f5f3c6c16a25a30a3abc992973e5e56966c92401	code	src/vail_alpasim/driver/value_fn/vf_features.py	
-/app/jm_sft/vf_krule.py	5030	e8e8f2af7d74930e5980fb292679a4e911df9d3a17138e387f06766f52abf7a5	code	src/vail_alpasim/driver/value_fn/vf_krule.py	e904e49c6744590c442131c7a839efe75cb499572a97688c8ee445407c78e417
+/app/jm_sft/vf_krule.py	5030	e8e8f2af7d74930e5980fb292679a4e911df9d3a17138e387f06766f52abf7a5	code	src/vail_alpasim/driver/value_fn/vf_krule.py	6f43c4665f94336cb2278ed065af0cd744a65ee5a47dcefb6943699e75c7fd50
 /app/jm_sft/vf_model.npz	2942468	46fb5c42193c98b6693e44dc873e7609476a1ffe3accf7db048c2a2465d1cdb7	weight	release:small_weights.tar.gz	
-/app/jm_sft/vg1_driver.py	53891	db11decb77226847679ff1d7b625efd87d824d7fdc19539bd8ebac595654ef5c	code	src/vail_alpasim/harness/vision_guard/vg1_driver.py	
+/app/jm_sft/vg1_driver.py	53891	db11decb77226847679ff1d7b625efd87d824d7fdc19539bd8ebac595654ef5c	code	src/vail_alpasim/harness/vision_guard/vg1_driver.py	84226cd4d7a6f5cc37084a9f2b62081ea2ab2d118426ec724a6f2202ae0075eb
 /app/jm_sft/vg1_retime.py	12246	1d2ae2a6332352edb0451841bd52f0e13adf7a0ce7b28f44cd7cd0f3bcc82dc2	code	src/vail_alpasim/harness/vision_guard/vg1_retime.py	
 /app/jm_sft/vm/vm_e6_deep.pt	17605075	52f20df0d14c1cde3975de3019fc53ae02523e881f7a9657060b05a568178f1a	weight	release:safety_vision_e6_deep.pt	
 /app/jm_sft/vm/vm_edge_rt.py	6230	f75ef54500be94c8b255666f73ad27db8c5a4738fb2511397ecec43a2444c510	code	src/vail_alpasim/safety_vision/vm_edge_rt.py	9f89745d911be90aae54557db43de8d0ef0b0d426d759e6295e182bf0fc85c8b
@@ -694,7 +694,7 @@ image_path	bytes	sha256	kind	source	repo_sha256_if_changed
 /app/jm_sft/vm/vm_spec.py	8924	3c78a3f0834275d8f71a62cab65eba30c9e22b068b2b30bd66e8726e112105c2	code	src/vail_alpasim/safety_vision/vm_spec.py	
 /app/jm_sft/vm/vm_v1.4.pt	69406835	c54b9a324be068134c37988c5c3574138f5bab26b20881f6b6ea8e950503db2a	weight	release:safety_vision_v1.4.pt	
 /app/jm_sft/vm/vm_v1.5.pt	74182230	ccc2f7634d8ca74c8fa505987661c2e0d7b32e17b2f15576ee4cf5d89e9466ff	weight	release:safety_vision_v1.5.pt	
-/app/jm_sft/vram_opt.py	10940	d741299f8786ef9809e033cecbe796bbbbef9bed3f2e61aee6f94dc410f482c3	code	src/vail_alpasim/harness/vram_opt.py	
+/app/jm_sft/vram_opt.py	10940	d741299f8786ef9809e033cecbe796bbbbef9bed3f2e61aee6f94dc410f482c3	code	src/vail_alpasim/harness/vram_opt.py	02c7a494c2f15254836bca806aca14f1405ac6c9386fa167da2504091aaf1b0a
 /app/licenses/ALPAMAYO_MODEL_OPENMDW-1.1.txt	2619	2ab44b68365473c112f5092211a38f231cb23e50de68b75a13369adbd76a74df	base	08-19 base image (not used by the final entrypoints)	
 /app/licenses/NOTICE.md	577	1b28aa05e7331655c5f0ef8726ffb909ac5c547cdfe770cb4bccf261ee773066	base	08-19 base image (not used by the final entrypoints)	
 /app/submission/adapter.py	10719	468d58e96b735b14b26832b54b3f4a7fd9ed63765bc309a7aac8650fc942e0ae	base	08-19 base image (not used by the final entrypoints)	

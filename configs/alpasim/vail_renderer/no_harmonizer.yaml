@@ -1,0 +1,20 @@
+# @package _global_
+# Renderer command of the e2e_challenge ec2 preset (NVlabs/alpasim @ 1b024f0) with the harmonizer switched off
+# explicitly, as in all of this repository's evaluation runs. The ec2 preset already leaves the harmonizer flag out
+# ("the public competition evaluates the unharmonized renderer"); this only makes the choice explicit.
+# Used by scripts/run_eval.sh: hydra.searchpath=[file://<repo>/configs/alpasim] +vail_renderer=no_harmonizer
+services:
+  renderer:
+    command:
+      - "${defines.renderer_entrypoint}"
+      - "serve-grpc"
+      - "--port={port}"
+      - "--host=0.0.0.0"
+      - "--artifact-glob=/mnt/nre-data/{sceneset}/**/*.usdz"
+      - "--egocar-hood-dir=/mnt/ego-hoods"
+      - "--no-enable-nrend"
+      - "--no-enable-harmonizer"
+      - "--download-cache-dir /tmp/nre-cache-dir"
+      - "--cache-size=${defines.nre_cache_size}"
+      - "--max-workers=${defines.nre_max_workers}"
+      - "--enable-editing-actors"

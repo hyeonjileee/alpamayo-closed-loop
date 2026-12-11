@@ -12,6 +12,8 @@ Outputs (--out, default out/tables)
         table_c_situations.{md,csv}  failed scenes by driving situation
         tables.md                    all of the above in one file
 --check  compare the outputs with results/tables/ (the committed copy the README quotes); exit 1 on any difference.
+--per-scene PATH  use another per-scene file in the same format (scripts/reproduce.sh --full passes the re-run);
+         model names, scene situations and runtime measurements still come from results/.
 """
 from __future__ import annotations
 
@@ -32,9 +34,9 @@ VRAM_LIMIT_MIB = 16 * 1024
 WALL_LIMIT_S = 14400.0
 
 
-def load():
+def load(per_scene: Path):
     per = defaultdict(dict)
-    for r in csv.DictReader(open(R / "per_scene.csv")):
+    for r in csv.DictReader(open(per_scene)):
         per[r["model"]][r["scene_id"]] = r
     models = {r["model"]: r for r in csv.DictReader(open(R / "models.csv"))}
     scenes = {r["scene_id"]: r for r in csv.DictReader(open(R / "scenes.csv"))}
@@ -161,9 +163,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=ROOT / "out/tables")
     ap.add_argument("--check", action="store_true", help="compare with results/tables/")
+    ap.add_argument("--per-scene", type=Path, default=R / "per_scene.csv")
     a = ap.parse_args()
+    if a.check and a.per_scene.resolve() != (R / "per_scene.csv").resolve():
+        ap.error("--check compares with the committed tables, which come from results/per_scene.csv")
     a.out.mkdir(parents=True, exist_ok=True)
-    per, models, scenes, rt = load()
+    per, models, scenes, rt = load(a.per_scene)
     for m in per:
         assert len(per[m]) == 441, f"{m}: {len(per[m])} scenes"
     have = lambda ms: all(m in per for m in ms)  # noqa: E731

@@ -1,0 +1,30 @@
+# V1 (09-23 submission): W8 Alpamayo 1.5 + 32-tick replan cache (jm_fixed32)
+#      + route sentence (route_nav v1) + CoC-CFG with the B858 Q3 Q-network (jm_b858q3).
+# The original image was two layers on the base; this file gives the same /app trees and environment.
+# Build with `environment/build_images.sh v1`; the context comes from environment/assemble.py (every file sha256-checked).
+ARG BASE=vail/base:9177bd0
+FROM ${BASE}
+
+ENV JM_W8_BUNDLE_ROOT=/app/w8_bf16_lm_head_bundle \
+    JM_A15_ARTIFACT=/app/alpamayo15_w8_bundle/artifacts/alpamayo15_w8_bf16_lm_head_prequantized \
+    JM_A15_GUARD_REPORT=/tmp/jm-w8-driver/guard-report.json JM_A15_VERIFY_HASHES=0 JM_A15_VERIFY_HASHES_ON_LOAD=0 \
+    JM_A15_SEED=42 JM_W8_DRIVER_OUTPUT=/tmp/jm-w8-driver/output JM_W8_GUARD_REPORT=/tmp/jm-w8-driver/guard-report.json \
+    JM_ADAPTIVE_METRICS_PATH=/tmp/jm-w8-driver/adaptive-cache.jsonl JM_ADAPTIVE_CACHE=1 JM_ADAPTIVE_IMAGE_PREWARM=1 \
+    JM_ADAPTIVE_TARGET_DRIVE_S=0.08 JM_ADAPTIVE_MAX_K=32 JM_ADAPTIVE_PLAN_TAIL_TICKS=7 JM_ADAPTIVE_PREWARM_QUEUE_GROUPS=8 \
+    JM_A15_W8_BUNDLE_ROOT=/app/jm_fixed32 \
+    JM_A15_W8_ARTIFACT=/app/alpamayo15_w8_bundle/artifacts/alpamayo15_w8_bf16_lm_head_prequantized \
+    JM_A15_W8_GUARD_REPORT=/tmp/jm-w8-driver/guard-report.json JM_A15_W8_DRIVER_OUTPUT=/tmp/jm-w8-driver/output \
+    JM_A15_W8_VERIFY_HASHES=0 JM_A15_W8_VERIFY_HASHES_ON_LOAD=0 JM_FIXED_CACHE_TICKS=32 \
+    JM_B858_Q3_ROOT=/app/jm_b858q3/checkpoints/b858_q3 JM_COC_Q_AUDIT_PATH=/tmp/jm-w8-driver/b858-q3-audit.jsonl
+
+COPY --chown=10001:10001 app/jm_fixed32 /app/jm_fixed32
+# Full artifact hashes + pinned AlpaSim driver module hashes, as in the original build.
+RUN --mount=type=tmpfs,target=/tmp python /app/jm_fixed32/verify.py ${JM_A15_W8_ARTIFACT} \
+    && PYTHONPATH=/app/jm_fixed32 python -c 'import driver; driver._verify_alpasim_runtime_contract()' \
+    && python /app/jm_fixed32/challenge_adapter.py --print-config
+COPY --chown=10001:10001 app/jm_b858q3 /app/jm_b858q3
+RUN --mount=type=tmpfs,target=/tmp PYTHONPATH=/app/jm_b858q3:/app/jm_fixed32 python /app/jm_b858q3/verify.py
+
+WORKDIR /tmp
+ENTRYPOINT ["python", "/app/jm_b858q3/entrypoint.py"]
+CMD []

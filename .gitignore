@@ -15,9 +15,10 @@ logs/
 *.usdz
 *.parquet
 *.mp4
-# downloaded Release assets and generated outputs
+# downloaded Release assets, build contexts and generated outputs
 /_downloads/
 /out/
+/build/
 # secrets
 .env
 .env.*
