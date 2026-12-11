@@ -30,3 +30,5 @@ __pycache__/
 .venv/
 .vscode/
 .idea/
+# lock file of the W8 export wrapper
+/src/vail_alpasim/training/quantization/.export.lock

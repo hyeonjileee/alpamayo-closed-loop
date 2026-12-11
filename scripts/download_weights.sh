@@ -1,22 +1,21 @@
 #!/usr/bin/env bash
 # Download the model weights into weights/ (git-ignored) and check every file against scripts/weights.sha256.
 #
-#   bash scripts/download_weights.sh               # our trained weights (GitHub Release) + torchvision encoders
+#   bash scripts/download_weights.sh               # our trained weights + DINOv3 (GitHub Release) + torchvision encoders
 #   bash scripts/download_weights.sh --alpamayo    # + Alpamayo 1.5 10B from Hugging Face (needs HF_TOKEN)
-#   bash scripts/download_weights.sh --dinov3      # + DINOv3 ConvNeXt-T (needs DINOV3_URL, see below)
-#   bash scripts/download_weights.sh --all         # all of the above
+#   bash scripts/download_weights.sh --all         # the same as --alpamayo
 #
 # Sources
 #   our weights   GitHub Release "weights-v1" of this repository: action-expert LoRA (HIL-DAgger G1, step 225),
 #                 Safety Vision v1.5 + E6 road-edge branch (+ v1.4, the v1.5 base kept in the V2 image),
 #                 small_weights.tar.gz = CoC-CFG Q networks (4 seeds), 5 vision heads, value-function files.
 #                 LoRA: Alpamayo 1.5 derivative, OpenMDW-1.1. Safety Vision / heads: trained on DINOv3, DINOv3 License.
+#   DINOv3        ConvNeXt-T pretrained backbone by Meta, redistributed in the same Release under the DINOv3 License
+#                 (a copy is attached to the Release and is in LICENSES/DINOV3_LICENSE.md).
 #   Alpamayo 1.5  nvidia/Alpamayo-1.5-10B at revision 7aba8293c09993f2e125c6819df05d7fa3e873ea (gated: accept the
 #                 model license on Hugging Face, then export HF_TOKEN=<read token>; read from the environment only).
-#   DINOv3        Meta does not allow re-hosting. Request access at https://ai.meta.com/resources/models-and-libraries/dinov3-downloads/
-#                 and export DINOV3_URL=<the download URL Meta sends for dinov3_convnext_tiny_pretrain_lvd1689m-21b726bb.pth>.
 #   torchvision   ImageNet ConvNeXt-T and ResNet-18 from download.pytorch.org (public).
-# The W8 (INT8 weight-only) bundle is not downloaded: it is exported from Alpamayo 1.5, see README "Reproduction".
+# The W8 (INT8 weight-only) artifact is not downloaded: it is exported from Alpamayo 1.5, see README "Reproduction".
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -26,13 +25,12 @@ TAG="${WEIGHTS_TAG:-weights-v1}"
 BASE="https://github.com/$REPO/releases/download/$TAG"
 A15_REV="7aba8293c09993f2e125c6819df05d7fa3e873ea"
 
-want_alpamayo=0; want_dinov3=0
+want_alpamayo=0
 for a in "$@"; do
   case "$a" in
     --alpamayo) want_alpamayo=1 ;;
-    --dinov3) want_dinov3=1 ;;
-    --all) want_alpamayo=1; want_dinov3=1 ;;
-    -h|--help) sed -n 2,22p "$0"; exit 0 ;;
+    --all) want_alpamayo=1 ;;
+    -h|--help) sed -n 2,19p "$0"; exit 0 ;;
     *) echo "unknown option $a" >&2; exit 2 ;;
   esac
 done
@@ -59,11 +57,8 @@ fi
 fetch https://download.pytorch.org/models/convnext_tiny-983f1562.pth "$W/jm_sft/convnext_tiny-983f1562.pth"
 fetch https://download.pytorch.org/models/resnet18-f37072fd.pth "$W/jm_sft/resnet18-f37072fd.pth"
 
-# 3. DINOv3 ConvNeXt-T (Meta, access request)
-if [ "$want_dinov3" = 1 ]; then
-  : "${DINOV3_URL:?export DINOV3_URL=<URL from the Meta DINOv3 access email> (see the header of this script)}"
-  fetch "$DINOV3_URL" "$W/jm_sft/dinov3_convnext_tiny_pretrain_lvd1689m-21b726bb.pth"
-fi
+# 3. DINOv3 ConvNeXt-T (Meta, DINOv3 License; redistributed in the Release)
+fetch "$BASE/dinov3_convnext_tiny_pretrain_lvd1689m-21b726bb.pth" "$W/jm_sft/dinov3_convnext_tiny_pretrain_lvd1689m-21b726bb.pth"
 
 # 4. Alpamayo 1.5 10B (Hugging Face, gated)
 if [ "$want_alpamayo" = 1 ]; then

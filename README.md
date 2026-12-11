@@ -111,7 +111,7 @@ Two levels are provided. Nothing is retrained in either; the released weights ar
 - A Hugging Face account that has accepted the NuRec dataset terms and the Alpamayo 1.5 model license.
 - Making the W8 artifact (step 3) needs a GPU with at least 35 GiB free.
 
-Tokens are read from environment variables only (`HF_TOKEN`, `DINOV3_URL`) and are never written to disk.
+The Hugging Face token is read from the environment only (`HF_TOKEN`) and is never written to disk.
 
 ```bash
 export HF_TOKEN=<Hugging Face read token>
@@ -124,16 +124,15 @@ export ALPASIM_DIR=~/alpasim
 
 # 2. Scenes and weights (into data/ and weights/, both git-ignored)
 bash scripts/download_data.sh --eval            # the 441 scenes
-export DINOV3_URL=<download URL from Meta>      # see scripts/download_weights.sh
-bash scripts/download_weights.sh --all          # our weights, Alpamayo 1.5, DINOv3, torchvision encoders
+bash scripts/download_weights.sh --all          # our weights and DINOv3 (Release), Alpamayo 1.5, torchvision encoders
 
 # 3. W8 (INT8 weight-only) artifact of Alpamayo 1.5: 15.25 GB, 29 files
 #    Use a Python 3.12 environment with:
 #      uv pip install --no-deps -r environment/requirements-driver.lock
 #      uv pip install torchao==0.14.1
 #    The download commands for the three pinned snapshots are in the docstring of run_export.py.
+#    After the export it compares the 29 files with the submitted artifact (see "The W8 artifact" below).
 CUDA_VISIBLE_DEVICES=0 python src/vail_alpasim/training/quantization/run_export.py --output ~/w8_artifact
-python3 src/vail_alpasim/training/quantization/check_artifact.py ~/w8_artifact   # SHA-256 of all 29 files vs. the submitted artifact
 
 # 4. Driver images (building needs no GPU)
 git clone https://github.com/NVlabs/alpasim.git ~/alpasim-img
@@ -148,6 +147,21 @@ MODEL=v2 LIMIT=6 OUT=out/smoke/v2 bash scripts/run_eval.sh
 bash scripts/reproduce.sh --full                # or: MODELS=v2 bash scripts/reproduce.sh --full
 ```
 
+**The W8 artifact**
+
+The INT8 artifact (15.25 GB) is not uploaded: it is not trained, and `run_export.py` makes it from the public
+checkpoint. Before it loads anything, the driver checks the artifact's manifest against approved checksums. That
+manifest records when and on which machine it was exported, so a new export never reproduces it, even when every
+weight file is identical. After the export, `check_artifact.py` therefore does one of two things:
+
+- **All 29 files identical to the submitted artifact:** it puts in `environment/w8_manifest.json`, the submitted
+  manifest with the exporting machine's path, GPU id and kernel replaced by placeholders. The weights are then the
+  submitted ones byte for byte, and the driver accepts the manifest.
+- **Some files differ** (for example with other package versions than `environment/requirements-driver.lock`): it
+  prints the new manifest's checksum. Export it as `ALPAMAYO15_W8_MANIFEST_SHA256` before steps 4 and 5;
+  `build_images.sh` and `run_eval.sh` pass it on to the driver. The model is then no longer the submitted one bit for
+  bit, so results may differ slightly.
+
 **What `--full` writes**
 - `out/full/<model>/`: AlpaSim run directories and logs.
 - `out/full/per_scene.csv`: the committed rows, with the rows of the re-run models replaced.
@@ -157,16 +171,26 @@ It also prints, for each re-run model, the committed and new pass counts and mea
 
 **What the image build checks**
 - `environment/build_images.sh` compares every file under `/app` of a built image with the submitted image's file list (`environment/layouts/`, SHA-256 per file).
-- Repository files that differ from the image copy only by removed internal paths or comments are listed there with their repository checksum.
+- Files that differ from the image copy are listed there with the released checksum (V1: 9 files, V2: 23); `environment/assemble.py` and `environment/verify_image.py` check those. Nothing in them changes what the driver computes:
+  - code: internal paths and comments removed;
+  - checksum constants in the driver: `alpamayo15_runtime/loader.py` (the released W8 manifest is accepted besides the submitted one; `ALPAMAYO15_W8_MANIFEST_SHA256`) and `coc_cfg/jm_b858q3_runtime/model.py` (the released CoC-CFG seed files), with the two JSON files next to those seeds;
+  - 8 weight files (CoC-CFG seeds, Safety Vision v1.5 / v1.4 / E6, `vf_model.npz`): their stored training record had server paths, replaced by placeholders. Every tensor and array is identical to the submitted file.
 
 **What to expect**
 - **Same image, same server:** the team saw identical per-tick metrics.
 - **A different GPU or driver version:** some scenes come out differently. Between the team's servers, the mean score differed by about 1 %.
 - One local GPU ran 6 V2 scenes in 15 minutes, including the driver start.
 
-**What was not re-run for this repository**
-- `--full`, the image builds and the W8 export were written from the commands used for the submitted runs and images, but were not run end to end from this repository. Doing so would be a new 441-scene evaluation.
+**What was checked for this repository, and what was not**
 - The default mode above was run from a clean checkout.
+- The V1 and V2 images were built with `environment/build_images.sh` from this repository and the released weights,
+  on the original base layer (the step-4 `base` build was not repeated). The driver's own checks that run during the
+  build passed (W8 manifest, CoC-CFG seed checksums). All `/app` files match `environment/layouts/` (V1 464, V2 696), and
+  the environment variables equal those of the submitted images.
+- W8, without a GPU: the driver's loader accepts the submitted artifact with the released manifest (all 29 files
+  hashed) and rejects any other manifest unless `ALPAMAYO15_W8_MANIFEST_SHA256` is set; `check_artifact.py` puts the
+  released manifest into a re-exported artifact whose files are identical.
+- Not run: `--full`, the W8 export itself (GPU) and the `base` build. A full run would be a new 441-scene evaluation.
 
 ## Repository layout
 
@@ -201,10 +225,10 @@ It also prints, for each re-run model, the committed and new pass counts and mea
 | Source code | this repository | Apache-2.0 (`LICENSE`) | yes |
 | NuRec scenes | Hugging Face `nvidia/PhysicalAI-Autonomous-Vehicles-NuRec` (gated) | dataset terms on its Hugging Face page | no: `scripts/download_data.sh` |
 | Alpamayo 1.5 10B | Hugging Face `nvidia/Alpamayo-1.5-10B` (gated) | model OpenMDW-1.1, code Apache-2.0 | no: `scripts/download_weights.sh --alpamayo` |
-| W8 artifact | exported from Alpamayo 1.5 (step 3 above) | as Alpamayo 1.5 | no: `run_export.py`, checked against `environment/w8_artifact_files.tsv` |
+| W8 artifact | exported from Alpamayo 1.5 (step 3 above) | as Alpamayo 1.5 | no: `run_export.py`; file list `environment/w8_artifact_files.tsv`, manifest `environment/w8_manifest.json` |
 | Cosmos-Reason2-8B config, Qwen3-VL-2B processor | Hugging Face, pinned revisions (used by the W8 export) | see `LICENSES/` | no |
 | Our trained weights: action-expert LoRA (HIL-DAgger G1, step 225), Safety Vision, vision heads, CoC-CFG Q networks, value-function files | GitHub Release `weights-v1` of this repository | LoRA: OpenMDW-1.1 (Alpamayo 1.5 derivative); models trained on DINOv3: DINOv3 License | no: `scripts/download_weights.sh`, checksums in `scripts/weights.sha256` |
-| DINOv3 ConvNeXt-T | Meta, by request (not re-hosted) | DINOv3 License | no: `DINOV3_URL` |
+| DINOv3 ConvNeXt-T (pretrained backbone) | Meta; redistributed in the GitHub Release `weights-v1` with a copy of its licence | DINOv3 License | no: `scripts/download_weights.sh` |
 | torchvision ConvNeXt-T, ResNet-18 | download.pytorch.org | torchvision | no: `scripts/download_weights.sh` |
 | GIF inputs: V2's front camera re-rendered by the NuRec renderer from V2's logged poses, plus path overlays | GitHub Release `weights-v1` (`gif_inputs.tar`) | derived from the NuRec scenes | no: `scripts/reproduce.sh` |
 

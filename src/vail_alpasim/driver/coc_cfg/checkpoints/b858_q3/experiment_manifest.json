@@ -7,10 +7,10 @@
     "<ALPASIM_FORK>/plugins/jm_driver/experiments/0915_w8_coc_cfg_data_scaling_q6/runs/B858/checkpoints/q3_anchor0p5_lambda0p01/seed3.pt"
   ],
   "checkpoint_sha256": [
-    "31761d4a593f7bc89a8d67d5a03a9f128dba226d10d7491da271eee50559caa3",
-    "9712163236bcc195387df270d04009dcdd595d1606280518dad25adb1e440589",
-    "411c2a2463943abcc88872c9bb161e18f8957cd8513da003ff51dcee4177b5a1",
-    "8355e5347ce193a4266fa9621134ed620f7c4114a66e0d7e5aa18f274ae91f8c"
+    "210f4b46bb0e6e924a5f6adc0d91aee6f76f3a67750cb907763e29c70079af64",
+    "4eeb13bd87cb2e03988b1cfc35ed30cba90c0dd011179f3697099c4d223807a4",
+    "ca1edcf0c8405fcaf918f2444acb24396de95d12c21803270a777f56d302e907",
+    "9452528dbbba1bf1068c868e20f20a3fe8183013285ac8de5473a7d872e3ca05"
   ],
   "contract": {
     "arm": "B858",

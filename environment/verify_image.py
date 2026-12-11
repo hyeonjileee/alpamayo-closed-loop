@@ -6,8 +6,10 @@
 
 Lists every file under /app/jm_fixed32, /app/jm_b858q3 and /app/jm_sft (no __pycache__) with sha256 and reports
 files that are missing, extra or different. Base-layer files (kind=base) are not checked. An image built from this
-repository carries the repository copies, so the few code files edited for this release (comments only) are
-compared with `repo_sha256_if_changed`; --submitted compares with the submitted image's sha256 instead.
+repository carries the repository copies, so the few files edited for this release are compared with
+`repo_sha256_if_changed`: internal paths and comments removed, and in alpamayo15_runtime/loader.py the opt-in
+ALPAMAYO15_W8_MANIFEST_SHA256 (unset = the submitted behaviour). --submitted compares with the submitted image's
+sha256 instead.
 """
 from __future__ import annotations
 

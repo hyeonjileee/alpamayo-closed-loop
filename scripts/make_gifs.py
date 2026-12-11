@@ -170,6 +170,16 @@ class Scene:
         return img
 
 
+def quantize(img: Image.Image, fixed: list[tuple[int, int, int]]) -> Image.Image:
+    """256-colour GIF frame. The overlay colours (`fixed`) keep their own palette slots; without them the small
+    legend swatches and path lines take the nearest camera colour (orange turns brown, blue turns teal at night)."""
+    n = 256 - len(fixed)
+    pal = img.quantize(colors=n, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).getpalette()[:3 * n]
+    ref = Image.new("P", (1, 1))
+    ref.putpalette(pal + [c for rgb in fixed for c in rgb])
+    return img.quantize(palette=ref, dither=Image.Dither.NONE)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--inputs", type=Path, default=ROOT / "_downloads/gif_inputs")
@@ -181,10 +191,8 @@ def main() -> int:
         if a.scene and s8 not in a.scene:
             continue
         sc = Scene(a.inputs / s8)
-        frames = []
-        for fr in sc.m["frames"]:
-            frames.append(sc.frame(fr).resize((GIF_W, GIF_H), Image.LANCZOS)
-                          .quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE))
+        fixed = [(255, 255, 255), (0, 0, 0), (20, 20, 20)] + [arm["rgb"] for arm in sc.arms]
+        frames = [quantize(sc.frame(fr).resize((GIF_W, GIF_H), Image.LANCZOS), fixed) for fr in sc.m["frames"]]
         gif = a.out / f"{s8}_{name}.gif"
         frames[0].save(gif, save_all=True, append_images=frames[1:], duration=100, loop=0, optimize=False)
         t0 = sc.m["t_scene0"]

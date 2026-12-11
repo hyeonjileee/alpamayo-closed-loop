@@ -17,6 +17,8 @@
 #              weights/alpamayo-1.5-10b from scripts/download_weights.sh --alpamayo), SCENES (default
 #              scenarios/eval_441.csv), LIMIT=N (first N scenes, a smoke test), CONC (2), DRIVER_PORT (29881),
 #              BASEPORT (30400)
+#              ALPAMAYO15_W8_MANIFEST_SHA256 (only for an image built on a re-exported W8 artifact that is not
+#              identical to the submitted one; passed to the V1 / V2 driver, see check_artifact.py)
 # Result       OUT/per_scene.csv (scripts/score_run.py), one AlpaSim run dir per NuRec release, logs.
 # Needs        one GPU with about 32 GB free for v1 / v2 (driver <= 16 GiB + renderer and physics; the baseline
 #              driver alone needs about 23 GiB), Docker with the NVIDIA container runtime.
@@ -114,6 +116,7 @@ start_driver() {  # $1 = run dir (baseline reads the driver config the wizard wr
     docker run -d --name "$NAME" --init --gpus "device=$GPU" \
       --read-only --tmpfs /tmp:rw,nosuid,size=2g --tmpfs /run:rw,nosuid,size=64m \
       --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 1024 \
+      ${ALPAMAYO15_W8_MANIFEST_SHA256:+-e ALPAMAYO15_W8_MANIFEST_SHA256} \
       --user 10001:10001 -p "127.0.0.1:$DRIVER_PORT:6789" "$IMAGE" >/dev/null
   fi
   wait_ready | tee -a "$OUT/run_eval.log"

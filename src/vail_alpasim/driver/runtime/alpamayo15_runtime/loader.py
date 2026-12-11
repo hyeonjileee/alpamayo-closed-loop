@@ -16,6 +16,7 @@ import gc
 import hashlib
 import importlib.metadata
 import json
+import os
 import platform
 import time
 from collections import Counter
@@ -30,9 +31,15 @@ ARTIFACT_SCHEMA_VERSION = 1
 ARTIFACT_TYPE = "alpamayo1_5_torchao_w8_bf16_lm_head"
 MANIFEST_FILENAME = "prequantized_w8_manifest.json"
 COMPLETED_FILENAME = "COMPLETED"
-EXPECTED_MANIFEST_SHA256 = (
-    "d14a050fd8b8190d1b9020121393bae89dd7653d110e9ea66c7fa40a187ef89c"
-)
+# Release note (alpamayo-closed-loop): the submitted images accept only the submitted manifest (d14a050f...). That
+# manifest records the exporting machine (its path, GPU id and kernel), so this repository publishes it with those
+# three values replaced (environment/w8_manifest.json), and the check accepts both. A W8 artifact exported again
+# passes if its 29 listed files are identical and that manifest is put in (check_artifact.py does this). When the
+# re-exported files differ, set ALPAMAYO15_W8_MANIFEST_SHA256 to the new manifest's SHA-256 (printed by
+# check_artifact.py). Unset, only the submitted and the released manifest pass.
+SUBMITTED_MANIFEST_SHA256 = "d14a050fd8b8190d1b9020121393bae89dd7653d110e9ea66c7fa40a187ef89c"
+RELEASED_MANIFEST_SHA256 = "e92973749a7f588f840d2306b3d6735568ef433b591e0698e1f9c01f8f01e702"
+EXPECTED_MANIFEST_SHA256 = os.environ.get("ALPAMAYO15_W8_MANIFEST_SHA256", SUBMITTED_MANIFEST_SHA256)
 ARTIFACT_DIRNAME = "alpamayo15_w8_bf16_lm_head_prequantized"
 CONSTRUCTOR_ASSET_RELATIVE_PATH = Path("assets/cosmos_reason2_8b_constructor")
 PROCESSOR_ASSET_RELATIVE_PATH = Path("assets/qwen3_vl_2b_processor")
@@ -200,7 +207,10 @@ def verify_artifact(
     if manifest_path.is_symlink() or completed_path.is_symlink():
         raise RuntimeError("artifact control files may not be symlinks")
     manifest_digest = sha256_file(manifest_path)
-    if require_release_manifest and manifest_digest != EXPECTED_MANIFEST_SHA256:
+    if require_release_manifest and manifest_digest not in (
+        EXPECTED_MANIFEST_SHA256,
+        RELEASED_MANIFEST_SHA256,
+    ):
         raise RuntimeError(
             "artifact manifest is not the approved release manifest: "
             f"observed={manifest_digest} expected={EXPECTED_MANIFEST_SHA256}"

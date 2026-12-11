@@ -7,7 +7,8 @@
 #
 # ALPASIM_DIR   NVlabs/alpasim checkout at 9177bd0bec547d7516cc77d1864e943780ef7e7a: the AlpaSim driver-side packages
 #               inside the submitted images. (The simulator and scorer run from 1b024f0, see scripts/run_eval.sh.)
-# ARTIFACT_DIR  the W8 artifact made by src/vail_alpasim/training/quantization/run_export.py
+# ARTIFACT_DIR  the W8 artifact made by src/vail_alpasim/training/quantization/run_export.py; it must be identical
+#               to the submitted one, unless ALPAMAYO15_W8_MANIFEST_SHA256 is set (see check_artifact.py)
 # WEIGHTS_DIR   default weights/ (scripts/download_weights.sh --all); files are matched by sha256
 # THIRD_PARTY   default build/third_party (environment/fetch_third_party.sh)
 # Override the tags with BASE_TAG, V1_TAG, V2_TAG.
@@ -25,7 +26,11 @@ case "$what" in
     alpasim=${2:?ALPASIM_DIR}; artifact=${3:?ARTIFACT_DIR}
     test "$(git -C "$alpasim" rev-parse HEAD)" = 9177bd0bec547d7516cc77d1864e943780ef7e7a \
       || { echo "ALPASIM_DIR must be checked out at 9177bd0bec547d7516cc77d1864e943780ef7e7a" >&2; exit 1; }
-    python3 "$root/src/vail_alpasim/training/quantization/check_artifact.py" "$artifact"
+    # identical to the submitted artifact, or explicitly accepted by its own manifest checksum (check_artifact.py)
+    python3 "$root/src/vail_alpasim/training/quantization/check_artifact.py" "$artifact" \
+      || { [ -n "${ALPAMAYO15_W8_MANIFEST_SHA256:-}" ] \
+           && echo "building on a W8 artifact that differs from the submitted one (ALPAMAYO15_W8_MANIFEST_SHA256 set)" >&2; } \
+      || exit 1
     mkdir -p "$ctx/artifacts"
     git -C "$alpasim" archive --format=tar --prefix=alpasim/ HEAD | tar -x -C "$ctx"
     cp "$here/requirements-driver.lock" "$ctx/"
