@@ -358,12 +358,12 @@ def main() -> None:
     lines = [
         "# Fixed w=0.25 / w=2 merged Eval358 analysis",
         "",
-        "기존 Q1 Eval358 cache를 재사용하고 새 fixed-extremes 결과만 strict paired merge했다.",
+        "Reuses the existing Q1 Eval358 cache and strict-paired-merges only the new fixed-extremes results.",
         "",
         (
-            "주의: w=0.25와 w=2.0은 Q1 Eval358 action 분포를 확인한 뒤 선택했다. "
-            "따라서 이 비교는 사후 탐색 분석이며, 아래 Eval288도 이 비교에 대해서는 "
-            "untouched confirmatory set이 아니다."
+            "Caution: w=0.25 and w=2.0 were chosen after looking at the Q1 Eval358 action distribution. "
+            "This comparison is therefore a post-hoc exploratory analysis, and for this comparison Eval288 below is "
+            "not an untouched confirmatory set either."
         ),
         "",
         "## Overall micro mean",
@@ -382,7 +382,7 @@ def main() -> None:
             "",
             "## Paired reward contrasts",
             "",
-            "양의 Δreward는 표의 왼쪽 조건이 더 좋다는 뜻이다.",
+            "A positive Δreward means the left condition in the table is better.",
             "",
             "| contrast | mean Δreward | 95% CI | improved scenes |",
             "|---|---:|---:|---:|",

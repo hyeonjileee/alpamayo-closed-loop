@@ -2,7 +2,7 @@
 """DAgger states: which moments of a closed-loop run get a recovery label. DAGGER.md 5.
 
 Per rollout, every 0.1 s tick is measured against the recorded human path (planner.GTPath: the car's rig position
-projected on the human's rig path) and kept as a candidate when all hold (5.0 "쓰는 순간은 네 조건"):
+projected on the human's rig path) and kept as a candidate when all hold (5.0 "a state is used when four conditions hold"):
   1. after the human-driven start (official eval_relevant)        2. before the official cut (first contact incl.
      rear, offroad, or 4 m corridor)                                 3. > 0.5 m of recorded path left
   4. >= 3.5 s of recorded time left, and the path ahead covers 3.5 s at the current speed (unless the recording ends

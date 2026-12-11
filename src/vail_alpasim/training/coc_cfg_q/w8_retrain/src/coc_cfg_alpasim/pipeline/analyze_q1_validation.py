@@ -193,7 +193,7 @@ def main() -> None:
     lines = [
         "# Q1 member validation analysis",
         "",
-        "> D1의 한 step counterfactual 분석이며 10-step Q-policy Eval358 결과가 아니다.",
+        "> One-step counterfactual analysis of D1; not a 10-step Q-policy Eval358 result.",
         "",
         "## Overall",
         "",
@@ -247,32 +247,32 @@ def main() -> None:
             "",
             "## Interpretation",
             "",
-            "- 네 member 모두 개별 argmax가 극단 action `0.25/2.0`에 강하게 몰린다. "
-            "극단 선택률은 member 0/1/2/3 각각 "
+            "- For all four members the individual argmax piles up on the extreme actions `0.25/2.0`. "
+            "Extreme-action selection rate, members 0/1/2/3: "
             + ", ".join(f"`{value:.3f}`" for value in extreme_fractions)
-            + "이다.",
-            "- `w=0.5` anchor 선택률은 member 0/1/2/3 각각 "
+            + ".",
+            "- `w=0.5` anchor selection rate, members 0/1/2/3: "
             + ", ".join(f"`{value:.3f}`" for value in anchor_fractions)
-            + f"이다. `lambda={TARGET_CONTRACT['lambda']}`는 individual head의 "
-            "selection에 반영된 값이다.",
+            + f". `lambda={TARGET_CONTRACT['lambda']}` is the value applied in the individual heads' "
+            "selection.",
             (
-                "- Right의 member별 `w=2.0` 선택률은 "
+                "- Per-member `w=2.0` selection rate on Right: "
                 + ", ".join(f"`{value:.3f}`" for value in right_w2_fractions)
-                + "이다."
+                + "."
             ),
             (
-                "- Left의 member별 mean advantage는 "
+                "- Per-member mean advantage on Left: "
                 + ", ".join(f"`{value:+.6f}`" for value in left_advantages)
-                + "이다."
+                + "."
             ),
             (
-                "- 전체 harmful fraction 범위는 "
-                f"`{min(harmful_fractions):.3f}~{max(harmful_fractions):.3f}`다. "
-                "일부 큰 개선이 평균을 끌어올린 tail risk 가능성을 함께 본다."
+                "- Overall harmful-fraction range: "
+                f"`{min(harmful_fractions):.3f}~{max(harmful_fractions):.3f}`. "
+                "Also consider the tail risk that a few large improvements pull the mean up."
             ),
             (
-                "- 실제 배포 action은 네 member Q의 평균 argmax다. 위 표는 individual "
-                "member 진단이며, 최종 판단은 Eval358의 10-step ensemble rollout으로 한다."
+                "- The deployed action is the argmax of the mean of the four members' Q. The table above is an individual-"
+                "member diagnostic; the final decision uses the 10-step ensemble rollout on Eval358."
             ),
         ]
     )

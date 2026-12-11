@@ -3,7 +3,7 @@
 rollout.asl fed to vm_rt.VisionModule(v1.4), 20 predict() calls 1.6 s apart after a warm-up, in one process alternately WITHOUT and WITH
 the light head (the v1.4 decoder's decode() wrapped so the head also runs on the same camera memory inside predict). Reports per arm the
 median / p90 time per predict, the peak allocated during predict, the allocator's reserved memory and the whole process (nvidia-smi), and
-the head's parameter memory. Driver limits: 16,384 MiB (driver max 16,186 MiB in v6+1단계), inference time +<= 2 %.
+the head's parameter memory. Driver limits: 16,384 MiB (driver max 16,186 MiB in v6 + step 1), inference time +<= 2 %.
     CUDA_VISIBLE_DEVICES=g python light_bench.py --ckpt vm_v1.4.pt --head RUN/best.pt --asl rollout.asl --repo R --weights W"""
 import argparse, os, subprocess, sys, time
 import numpy as np, torch

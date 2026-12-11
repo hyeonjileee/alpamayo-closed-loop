@@ -24,7 +24,7 @@ This needs only a CPU and takes about 2 minutes; a clean checkout took 127 s on 
 
 | Step | Output |
 |---|---|
-| Tables A and C from `results/per_scene.csv` | `out/tables/`, compared byte for byte with the committed `results/tables/`. Any difference fails the run. |
+| Tables A, B, B2 and C from `results/per_scene.csv` | `out/tables/`, compared byte for byte with the committed `results/tables/`. Any difference fails the run. |
 | GIF inputs: downloads `gif_inputs.tar` (262 MB) from the GitHub Release `weights-v1`, then checks its SHA-256 | `_downloads/` |
 | The 4 GIFs: 3 demos and 1 failure, 960x540 at 10 fps, plus the stills used in the report | `out/gifs/` |
 
@@ -68,6 +68,24 @@ The situation of each scene comes from the human (GT) path (`src/vail_alpasim/ev
 - **Turns** have a net yaw of 60-150 deg; **U-turns** have 150 deg or more.
 - Other paths are split by their lateral shape into straight, gentle curve, and lane change / shift.
 
+### Stage by stage (Table B)
+
+Each row adds one change to the row above.
+
+| Stage | Passed | Change | Failed | Mean score | 4 m deviation | Off-road | At-fault collision |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Baseline | 271 |  | 170 | 0.5782 | 104 | 49 | 17 |
+| V1 | 305 | +34 | 136 | 0.6523 | 66 | 43 | 27 |
+| + Replan 1.6 s | 325 | +20 | 116 | 0.6886 | 69 | 34 | 13 |
+| + SFT | 365 | +40 | 76 | 0.7892 | 41 | 28 | 7 |
+| + LoLa-DAgger (lateral) = VAIL | 393 | +28 | 48 | 0.8524 | 33 | 8 | 7 |
+| + LoLa-DAgger (longitudinal) | 389 | -4 | 52 | 0.8510 | 36 | 9 | 7 |
+| + Safety Harness | 398 | +9 | 43 | 0.8727 | 32 | 6 | 5 |
+| + HIL-DAgger | 398 | +0 | 43 | 0.8746 | 28 | 7 | 8 |
+| V2 = VAIL++ (+ harness refinement) | 407 | +9 | 34 | 0.9027 | 21 | 4 | 9 |
+
+Table B2 in `results/tables/` lists the four leaderboard submissions (V1, VAIL, VAIL+, V2) with their official wall clock.
+
 ## Evaluation setup
 
 | Item | Setting |
@@ -90,6 +108,9 @@ The situation of each scene comes from the human (GT) path (`src/vail_alpasim/ev
   - Each version adds or changes one rule. With the same image and the same scene, a drive is bit-for-bit repeatable. So a rollout in which the new rule never fires is identical to the previous version's rollout; this was checked at each version change.
   - A single 441-scene run of the final image was not made.
   - One scene (`d90fe123`) had no valid result in those runs. It was filled by a local run of the final image (4 m deviation, score 0).
+- **The stage rows of Table B** (SFT, both LoLa-DAgger rounds, Safety Harness, HIL-DAgger) come from the 441-scene evaluation runs of each stage on the training server.
+  - Runs of the same scene are combined in order: a later run replaces an earlier one, but a result that ended in an infrastructure error (for example a renderer failure) never replaces a valid one.
+  - The SFT and both LoLa-DAgger runs were scored before PR #215; their results were re-scored with the PR #215 correction table.
 - **Failure times** come from each failed rollout's `metrics.parquet`, using the scorer's own rules (`src/vail_alpasim/eval/scoring_events.py`).
 
 ## Reproduction
@@ -172,7 +193,7 @@ It also prints, for each re-run model, the committed and new pass counts and mea
 **What the image build checks**
 - `environment/build_images.sh` compares every file under `/app` of a built image with the submitted image's file list (`environment/layouts/`, SHA-256 per file).
 - Files that differ from the image copy are listed there with the released checksum (V1: 9 files, V2: 23); `environment/assemble.py` and `environment/verify_image.py` check those. Nothing in them changes what the driver computes:
-  - code: internal paths and comments removed;
+  - code: internal paths and comments removed, and Korean comments translated to English;
   - checksum constants in the driver: `alpamayo15_runtime/loader.py` (the released W8 manifest is accepted besides the submitted one; `ALPAMAYO15_W8_MANIFEST_SHA256`) and `coc_cfg/jm_b858q3_runtime/model.py` (the released CoC-CFG seed files), with the two JSON files next to those seeds;
   - 8 weight files (CoC-CFG seeds, Safety Vision v1.5 / v1.4 / E6, `vf_model.npz`): their stored training record had server paths, replaced by placeholders. Every tensor and array is identical to the submitted file.
 

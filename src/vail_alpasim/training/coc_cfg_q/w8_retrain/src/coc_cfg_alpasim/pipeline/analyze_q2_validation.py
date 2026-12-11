@@ -328,8 +328,8 @@ def main() -> None:
         "# Q2 member validation analysis",
         "",
         (
-            "> 내부 validation30의 one-step terminal counterfactual 진단이다. "
-            "10-step Q2 rollout이나 새 held-out 성능이 아니다."
+            "> One-step terminal counterfactual diagnostic on the internal validation30. "
+            "Not a 10-step Q2 rollout and not new held-out performance."
         ),
         "",
         "## D2 validation",
@@ -396,12 +396,12 @@ def main() -> None:
             "",
             "## Interpretation boundary",
             "",
-            "- Q2 checkpoint는 같은 member의 Q1에서 warm-start하고 split과 정규화를 그대로 상속한다.",
-            "- D2와 D1 모두 동일한 `anchor=0.5`, `lambda=0.01` target을 한 번만 적용한다.",
-            "- 위 결과는 Q2 fitting과 checkpoint selection을 감사하는 내부 지표다.",
+            "- Each Q2 checkpoint warm-starts from the same member's Q1 and inherits its split and normalisation unchanged.",
+            "- D2 and D1 both apply the same `anchor=0.5`, `lambda=0.01` target exactly once.",
+            "- The results above are internal metrics that audit Q2 fitting and checkpoint selection.",
             (
-                "- Eval358은 이미 Q1/fixed-weight 분석에 사용됐으므로 이후 Q2 비교는 "
-                "held-out 확증이 아니라 post-hoc development 비교로 표기해야 한다."
+                "- Eval358 was already used in the Q1/fixed-weight analyses, so later Q2 comparisons "
+                "must be labelled post-hoc development comparisons, not held-out confirmation."
             ),
         ]
     )

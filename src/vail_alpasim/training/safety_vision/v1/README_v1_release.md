@@ -1,185 +1,185 @@
-# 비전 모듈 v1.4 — 앞 · 뒤 · 옆 주변 차, 차로, 칠해진 차선, 내 칠해진 차로 안 앞차 (규칙 기반 가드용)
+# Vision module v1.4 — surrounding vehicles ahead · behind · alongside, lanes, painted lane lines, lead vehicle in the ego's painted lane (for rule-based guards)
 
-최종 갱신: 10-27 11:4x — **권장 판 v1.4** = v1.3 + **내 칠해진 차로 안 앞차**(`out["painted_lead"]`), `weights/vm_v1.4.pt`(md5 `weights/vm_v1.4.pt.md5`). v1.1의 출력 125개와 v1.3의 차선 출력은 v1.4에서도 비트 단위로 같습니다(H3 · b2hold에서 확인). 비용은 v1.3보다 +4 MiB, 헤드 +0.6–0.8 ms입니다. 드라이버 이미지 스모크는 v1.3(원격) VRAM +42 MiB · 추론 +3.6 %, v1.4(공식 평가 조건, 로컬) VRAM +24 MiB · 추론 +5.1 %, 4 / 4 통과 · 주행 동일입니다(3장 '비용'). 코드(`code/`)도 함께 바꿔야 합니다. 새 코드는 v1.3 · v1.2 · v1.1(`vm_v1.pt`)도 그대로 읽고, 이전 코드는 `code_v1.1/`에 있습니다. 결정 기록 D380 · D382 · D386 · D387
+Last updated: 10-27 11:4x — **Recommended version v1.4** = v1.3 + **lead vehicle in the ego's painted lane** (`out["painted_lead"]`), `weights/vm_v1.4.pt` (md5 `weights/vm_v1.4.pt.md5`). The 125 outputs of v1.1 and the lane-line outputs of v1.3 are bit-identical in v1.4 (checked on H3 · b2hold). Cost over v1.3 is +4 MiB and +0.6–0.8 ms for the heads. Driver-image smoke: v1.3 (remote) VRAM +42 MiB · inference +3.6 %; v1.4 (official evaluation conditions, local) VRAM +24 MiB · inference +5.1 %, 4 / 4 passed · identical drives (Section 3, 'Cost'). The code (`code/`) must be updated too. The new code still reads v1.3 · v1.2 · v1.1 (`vm_v1.pt`) as is; the previous code is in `code_v1.1/`. Decision log D380 · D382 · D386 · D387
 
-카메라 6개만 보고 다음을 냅니다. 규칙 기반 가드가 그대로 쓸 수 있도록 모든 값에 단위가 있습니다. 회귀값에는 불확실성 폭도 붙어 있습니다.
-- 우리 차로와 좌우 차로의 **앞 · 뒤 가장 가까운 차**: 간격, 속도, 접근 속도, 옆 위치, 가속도, 1.6 / 3.2 s 뒤 이동, 반대 방향 여부
-- **우리 차의 차로 안 위치**: 차로 중심에서 얼마나 벗어났나, 차로 폭, 도로 끝까지 거리, 옆 차로가 있나
-- **정지선까지 거리**, 가장 가까운 **보행자 · 자전거**
-- **내 칠해진 차로 안 앞차**(v1.4): 영상으로 본 내 왼 · 오 선 사이 20 m 안의 앞차 유무 · 간격, 그리고 지도 기준 앞차(F0)가 그 안에 있는지
-- **칠해진 차선**(v1.2 · v1.3): 왼쪽 · 오른쪽 선까지 옆 거리(우리 차 위치, 10 m · 20 m 앞), 선이 보이는지, 그 바깥 선, 칠해진 차로 중심에서 우리 차가 벗어난 정도 · 방향 · 차로 폭
+It looks at the 6 cameras only and outputs the following. Every value has a unit, so rule-based guards can use it directly. Regression values also carry an uncertainty width.
+- **Nearest vehicle ahead · behind** in our lane and the left/right lanes: gap, speed, closing speed, lateral position, acceleration, movement over the next 1.6 / 3.2 s, whether it is oncoming
+- **Ego position within the lane**: how far off the lane center, lane width, distance to the road edge, whether there is an adjacent lane
+- **Distance to the stop line**, nearest **pedestrian · cyclist**
+- **Lead vehicle in the ego's painted lane** (v1.4): presence · gap of a lead vehicle within 20 m between the ego's left · right lines as seen in the images, and whether the map-based lead vehicle (F0) is inside them
+- **Painted lane lines** (v1.2 · v1.3): lateral distance to the left · right lines (at the ego position, 10 m · 20 m ahead), whether each line is visible, the next lines outward, ego offset from the painted lane center · heading · lane width
 
-배포 중인 머리(heads_rt의 front / rear / front_depart)보다 앞차 · 뒤차 간격과 접근 속도가 훨씬 정확하고, 옆 차로 차를 앞차로 착각하는 일이 줄었습니다(아래 4장).
+Compared with the deployed heads (front / rear / front_depart in heads_rt), lead · rear vehicle gaps and closing speeds are much more accurate, and it mistakes an adjacent-lane vehicle for the lead vehicle less often (Section 4 below).
 
 ---
 
-## 1. 입력
+## 1. Input
 
-| 항목 | 내용 |
+| Item | Details |
 |---|---|
-| 카메라 | `camera_front_wide_120fov`, `camera_front_tele_30fov`, `camera_cross_left_120fov`, `camera_cross_right_120fov`, `camera_rear_left_70fov`, `camera_rear_right_70fov`. PAI 드라이버가 받는 JPEG 그대로 |
-| 시각 | 가장 최근 프레임과 0.4 · 0.8 · 1.6 · 2.4 s 전 프레임(카메라마다 5장, ±20 ms). 다섯 장이 다 없는 카메라는 빠진 것으로 처리하고, 모든 카메라가 그렇다면(주행 시작 후 2.4 s) `predict()`가 `None`을 돌려줍니다 |
-| 우리 차 속도 | m/s. 드라이버의 ego 상태에서 계산해서 넣습니다. 모르면 `None`도 되지만, 넣는 편이 정확합니다 |
-| **망원 카메라는 필수** | 망원 카메라가 없으면 앞차 간격이 크게 나빠집니다(10–20 m 중앙 오차 약 1.1 → 2.0 m, 4.7절). PAI 드라이버에는 늘 들어옵니다 |
+| Cameras | `camera_front_wide_120fov`, `camera_front_tele_30fov`, `camera_cross_left_120fov`, `camera_cross_right_120fov`, `camera_rear_left_70fov`, `camera_rear_right_70fov`. The JPEGs exactly as the PAI driver receives them |
+| Timestamps | The latest frame and the frames 0.4 · 0.8 · 1.6 · 2.4 s earlier (5 per camera, ±20 ms). A camera without all five frames is treated as missing; if every camera is missing (first 2.4 s after the drive starts), `predict()` returns `None` |
+| Ego speed | m/s. Computed from the driver's ego state and passed in. `None` is allowed if unknown, but passing it is more accurate |
+| **The telephoto camera is required** | Without the telephoto camera, the lead-vehicle gap gets much worse (10–20 m median error about 1.1 → 2.0 m, Section 4.7). The PAI driver always receives it |
 
-전처리는 배포 머리와 바이트 단위로 같습니다(1/2 draft 디코딩 → 512×288 → JPEG q88 → 392×224). 인코더도 같은 DINOv3 ConvNeXt-T(stage 3)인데, stage 3 전체를 이 모듈용으로 미세조정했습니다. 그래서 **배포 머리와 인코더를 공유할 수는 없습니다.**
+Preprocessing is byte-identical to the deployed heads (1/2 draft decoding → 512×288 → JPEG q88 → 392×224). The encoder is also the same DINOv3 ConvNeXt-T (stage 3), but all of stage 3 was fine-tuned for this module. So **it cannot share the encoder with the deployed heads.**
 
-## 2. 출력 (모두 `out = vm.predict(...)` 딕셔너리)
+## 2. Output (all in the `out = vm.predict(...)` dictionary)
 
-### 좌표와 부호
-- 기준선 = **우리 차로의 중심선**을 차로를 따라 앞 100 m · 뒤 60 m 이은 선입니다. 직선이 아니라서 굽은 길에서도 "같은 차로"가 맞게 잡힙니다.
-- `gap` = 우리 차 범퍼와 그 차 범퍼 사이의 차로 방향 거리입니다. 음수면 옆에 나란히 있다는 뜻입니다.
-- `lat` · `lane_offset` · `lat_speed`는 **왼쪽이 +**입니다.
-- `closing` = 간격이 줄어드는 속도입니다(**+ = 가까워짐**). 앞차와 뒤차 모두 같은 뜻입니다.
-- 모든 회귀값 `x`에는 `x_b`(Laplace 폭)가 붙어 있습니다. **`x ± x_b × 1.61`이 80 % 구간**입니다(내부 검증으로 보정했고, H3에서 실제 포함률은 앞차 75–83 % · 뒤차 69–78 %).
-- 확률값(`present`, `oncoming`, `lane_left_exists` …)은 0–1입니다.
+### Coordinates and signs
+- Reference line = the **center line of the ego lane**, followed along the lane 100 m ahead · 60 m behind. It is not a straight line, so "same lane" is assigned correctly on curved roads too.
+- `gap` = along-lane distance between the ego bumper and that vehicle's bumper. Negative means it is alongside.
+- `lat` · `lane_offset` · `lat_speed`: **left is +**.
+- `closing` = the rate at which the gap shrinks (**+ = getting closer**). Same meaning for lead and rear vehicles.
+- Every regression value `x` comes with `x_b` (Laplace width). **`x ± x_b × 1.61` is the 80 % interval** (calibrated on internal validation; actual coverage on H3 is 75–83 % for lead vehicles · 69–78 % for rear vehicles).
+- Probabilities (`present`, `oncoming`, `lane_left_exists` …) are 0–1.
 
-### `out["lanes"][slot]` — 차로별 앞 · 뒤 가장 가까운 차
+### `out["lanes"][slot]` — nearest vehicle ahead · behind, per lane
 
-`slot`: `F0` `R0` (우리 차로 앞 · 뒤), `F1` `R1` (왼쪽 옆 차로), `F-1` `R-1` (오른쪽 옆 차로), `F2` `R2` `F-2` `R-2` (그 너머 차로)
+`slot`: `F0` `R0` (ego lane ahead · behind), `F1` `R1` (adjacent lane on the left), `F-1` `R-1` (adjacent lane on the right), `F2` `R2` `F-2` `R-2` (lanes beyond those)
 
-| 키 | 뜻 | 단위 |
+| Key | Meaning | Unit |
 |---|---|---|
-| `present` | 그 칸에 차가 있을 확률(앞 80 m · 뒤 50 m 안) | 0–1 |
-| `gap`, `gap_b` | 범퍼 사이 간격 | m |
-| `lat`, `lat_b` | 그 차 중심이 우리 차로 중심선에서 떨어진 거리(왼쪽 +) | m |
-| `speed` | 그 차의 속력 | m/s |
-| `closing` | 접근 속도(+ = 가까워짐) | m/s |
-| `lat_speed` | 그 차의 옆 방향 속도(왼쪽 +). 끼어들기 감지용 | m/s |
-| `accel` | 그 차의 가속도 | m/s² |
-| `move_1p6`, `move_3p2` | 앞으로 1.6 / 3.2 s 동안 그 차가 차로를 따라 이동할 거리 | m |
-| `oncoming` | 반대 방향 차일 확률. 왼쪽 차로(`F1` 등)는 반대 차로인 경우가 많으니 꼭 함께 보세요 | 0–1 |
-| `big` | 길이 7 m 넘는 차(트럭 · 버스) 확률 | 0–1 |
-| `ttc` | `gap / closing`(closing > 0.3일 때, 아니면 inf) | s |
+| `present` | Probability that a vehicle is in that slot (within 80 m ahead · 50 m behind) | 0–1 |
+| `gap`, `gap_b` | Bumper-to-bumper gap | m |
+| `lat`, `lat_b` | Distance of that vehicle's center from the ego-lane center line (left +) | m |
+| `speed` | That vehicle's speed | m/s |
+| `closing` | Closing speed (+ = getting closer) | m/s |
+| `lat_speed` | That vehicle's lateral speed (left +). For cut-in detection | m/s |
+| `accel` | That vehicle's acceleration | m/s² |
+| `move_1p6`, `move_3p2` | Distance that vehicle will travel along the lane over the next 1.6 / 3.2 s | m |
+| `oncoming` | Probability that it is an oncoming vehicle. The left lane (`F1` etc.) is often the opposing lane, so always check this too | 0–1 |
+| `big` | Probability of a vehicle longer than 7 m (truck · bus) | 0–1 |
+| `ttc` | `gap / closing` (when closing > 0.3, otherwise inf) | s |
 
-### `out["ego"]` — 우리 차의 차로 안 위치
+### `out["ego"]` — ego position within the lane
 
-| 키 | 뜻 | 단위 |
+| Key | Meaning | Unit |
 |---|---|---|
-| `lane_offset`, `lane_offset_b` | 우리 차 중심이 **그 장면에서 사람이 평소 달린 줄**에서 벗어난 거리(왼쪽 +). 차로 중심 그 자체가 아닙니다(아래 정정) | m |
-| `heading_err` | 차로 방향 대비 우리 차 방향(왼쪽 +) | rad |
-| `lane_width` | 우리 차로 폭 | m |
-| `dist_lane_left`, `dist_lane_right` | 우리 차 중심에서 차로 왼쪽 · 오른쪽 경계까지 | m |
-| `dist_road_left`, `dist_road_right` | 도로 끝까지(15 = 15 m 안에 없음) | m |
-| `lane_left_exists`, `lane_right_exists` | 같은 방향 옆 차로가 있을 확률 | 0–1 |
-| `oncoming_left` | 왼쪽 바로 옆이 반대 방향 차로일 확률 | 0–1 |
-| `on_map_lane` | 지도 차로 위에 있을 확률(낮으면 주차장 · 지도 밖) | 0–1 |
+| `lane_offset`, `lane_offset_b` | Distance of the ego center from **the line the human usually drove in that scene** (left +). Not the lane center itself (see the correction below) | m |
+| `heading_err` | Ego heading relative to the lane direction (left +) | rad |
+| `lane_width` | Ego lane width | m |
+| `dist_lane_left`, `dist_lane_right` | From the ego center to the left · right lane boundary | m |
+| `dist_road_left`, `dist_road_right` | To the road edge (15 = none within 15 m) | m |
+| `lane_left_exists`, `lane_right_exists` | Probability that a same-direction adjacent lane exists | 0–1 |
+| `oncoming_left` | Probability that the lane immediately to the left is an opposing lane | 0–1 |
+| `on_map_lane` | Probability of being on a map lane (low = parking lot · off the map) | 0–1 |
 
 ### `out["stop_line"]`, `out["vru"]`
-- `stop_line.present`, `stop_line.dist`: 우리 차로 앞 80 m 안 정지선(wait line)과 앞 범퍼까지 거리
-- `vru.present`, `vru.gap`, `vru.lat`, `vru.speed`: 진행 경로 근처(-5…40 m) 가장 가까운 보행자 · 자전거
-- **신호등 색은 내지 않습니다**(정답 데이터가 없음). 빨간불 판단은 CoC를 쓰세요.
+- `stop_line.present`, `stop_line.dist`: stop line (wait line) within 80 m ahead in the ego lane, and its distance from the front bumper
+- `vru.present`, `vru.gap`, `vru.lat`, `vru.speed`: nearest pedestrian · cyclist near the travel path (-5…40 m)
+- **Traffic-light color is not output** (no label data). Use CoC for red-light decisions.
 
-### `out["painted_lead"]` — 내 칠해진 차로 안 앞차 (v1.4)
+### `out["painted_lead"]` — lead vehicle in the ego's painted lane (v1.4)
 
-| 키 | 뜻 |
+| Key | Meaning |
 |---|---|
-| `present` | 차 중심이 **내 칠해진 왼 · 오 선 사이**에 있고 0–20 m 앞인 차가 있을 확률 |
-| `gap`, `gap_b` | 그 차까지 범퍼 간격(m) |
-| `lat`, `lat_b` | 그 차 중심이 칠해진 차로 중심에서 벗어난 거리(m, 왼쪽 +) |
-| `map_lead_in_lane` | 지도 기준 앞차 `lanes["F0"]`(20 m 안)가 내 칠해진 차로 안에 있을 확률. 낮으면 F0는 옆 차로 차(좌회전 차로 등)일 가능성이 큽니다 |
+| `present` | Probability that there is a vehicle whose center is **between the ego's painted left · right lines** and 0–20 m ahead |
+| `gap`, `gap_b` | Bumper gap to that vehicle (m) |
+| `lat`, `lat_b` | Offset of that vehicle's center from the painted lane center (m, left +) |
+| `map_lead_in_lane` | Probability that the map-based lead vehicle `lanes["F0"]` (within 20 m) is inside the ego's painted lane. If low, F0 is likely a vehicle in an adjacent lane (a left-turn lane, etc.) |
 
-- `lanes["F0"]`는 HD 지도 차로로 배운 앞차, `painted_lead`는 영상의 칠해진 선으로 본 앞차입니다. 두 값이 다르면(예: `F0.present`는 높은데 `painted_lead.present`는 낮음) 차로 착각을 의심하세요.
-- 선이 20 m 앞까지 안 보이는 곳(교차로, 선 없는 길)의 정답은 학습에서 빠졌으니, 그런 곳의 `painted_lead`는 덜 믿으세요(`lane_lines.left/right.seen`이 낮음).
+- `lanes["F0"]` is the lead vehicle learned from HD-map lanes; `painted_lead` is the lead vehicle seen through the painted lines in the images. If the two disagree (e.g. `F0.present` high but `painted_lead.present` low), suspect a lane mix-up.
+- Labels where the lines are not visible out to 20 m (intersections, roads without lines) were left out of training, so trust `painted_lead` less in such places (`lane_lines.left/right.seen` is low).
 
-### `out["lane_lines"]` — 칠해진 차선 (v1.2 · v1.3 · v1.4)
+### `out["lane_lines"]` — painted lane lines (v1.2 · v1.3 · v1.4)
 
-앞 넓은 카메라에서 칠해진 선을 직접 본 값입니다(HD 지도가 아닙니다). 좌표는 우리 차 상자 중심 기준, 왼쪽 +, 미터입니다.
+Values seen directly from the painted lines in the front wide camera (not the HD map). Coordinates are relative to the ego bounding-box center, left +, in meters.
 
-| 키 | 뜻 |
+| Key | Meaning |
 |---|---|
-| `left` / `right` | 우리 차 바로 왼쪽 · 오른쪽 선. `seen`(선이 보일 확률), `lat`(우리 차 위치에서 그 선의 옆 위치, 왼쪽 선은 +, 오른쪽 선은 −), `lat_10m` · `lat_20m`(10 m · 20 m 앞에서 그 선의 옆 위치, 굽음이 보임), 각각 `_b`(불확실성 폭) |
-| `left2` / `right2` | 그 바깥 선(옆 차로의 바깥 선). `seen`, `lat`, `lat_b` |
-| `offset`, `offset_b` | 칠해진 차로 중심에서 우리 차 중심이 벗어난 거리(왼쪽 +). 두 선이 다 보이고 폭이 2.4–4.8 m일 때 배운 값 |
-| `heading_err`, `heading_err_b` | 칠해진 차로 방향 대비 우리 차 방향(rad, 왼쪽 +) |
-| `width`, `width_b` | 칠해진 차로 폭 |
+| `left` / `right` | The lines immediately left · right of the ego vehicle. `seen` (probability the line is visible), `lat` (lateral position of the line at the ego position; + for the left line, − for the right line), `lat_10m` · `lat_20m` (lateral position of the line 10 m · 20 m ahead; shows curvature), each with `_b` (uncertainty width) |
+| `left2` / `right2` | The next line outward (the outer line of the adjacent lane). `seen`, `lat`, `lat_b` |
+| `offset`, `offset_b` | Offset of the ego center from the painted lane center (left +). Learned where both lines are visible and the width is 2.4–4.8 m |
+| `heading_err`, `heading_err_b` | Ego heading relative to the painted lane direction (rad, left +) |
+| `width`, `width_b` | Painted lane width |
 
-- **선까지 남은 거리** = `left.lat - 차폭/2`, `-right.lat - 차폭/2`. 우리 차 폭은 장면마다 2.0–2.16 m입니다.
-- `seen`이 낮으면(교차로, 선 없는 길, 밤 · 안개) 그 선의 `lat`은 쓰지 마세요.
-- `ego.lane_offset`(지도로 배운 값, '사람이 평소 달린 줄' 기준)과 `lane_lines.offset`(칠해진 차로 중심 기준)은 다른 값입니다. 차로를 벗어나는지는 `lane_lines`가 훨씬 정확합니다(4.9).
+- **Remaining distance to the line** = `left.lat - vehicle_width/2`, `-right.lat - vehicle_width/2`. The ego vehicle width is 2.0–2.16 m depending on the scene.
+- If `seen` is low (intersections, roads without lines, night · fog), do not use that line's `lat`.
+- `ego.lane_offset` (learned from the map, relative to 'the line the human usually drove') and `lane_lines.offset` (relative to the painted lane center) are different values. For whether the vehicle is leaving its lane, `lane_lines` is much more accurate (4.9).
 
-## 3. 사용법
+## 3. Usage
 
 ```python
-import sys; sys.path.insert(0, "<이 폴더>/code")
+import sys; sys.path.insert(0, "<this folder>/code")
 from vm_rt import VisionModule
-vm = VisionModule("<이 폴더>/weights/vm_v1.4.pt",          # v1.3 · v1.2 · v1.1도 같은 코드로 읽힘
-                  dinov3_repo="<이 폴더>/weights/dinov3_repo",
-                  dinov3_weights="<이 폴더>/weights/dinov3_convnext_tiny_pretrain_lvd1689m-21b726bb.pth")
+vm = VisionModule("<this folder>/weights/vm_v1.4.pt",          # v1.3 · v1.2 · v1.1 also load with the same code
+                  dinov3_repo="<this folder>/weights/dinov3_repo",
+                  dinov3_weights="<this folder>/weights/dinov3_convnext_tiny_pretrain_lvd1689m-21b726bb.pth")
 
-# 드라이버 submit_image_observation()에서 (heads_rt.keep()을 부르는 자리):
+# In the driver's submit_image_observation() (where heads_rt.keep() is called):
 vm.feed(session_id, request.camera_image.logical_id, request.camera_image.frame_end_us, bytes(request.camera_image.image_bytes))
-# 판단 시점에 (가능하면 VLM이 CoC를 쓰기 시작할 때 vm.start(session_id)를 먼저 불러 JPEG 디코딩을 미리 돌리면 시간이 숨겨집니다):
+# At decision time (if possible, call vm.start(session_id) first when the VLM starts writing CoC; JPEG decoding then runs ahead and its time is hidden):
 out = vm.predict(session_id, ego_speed_mps)
 lead = out["lanes"]["F0"]
 if lead["present"] > 0.5 and lead["gap"] - 1.61 * lead["gap_b"] < 5.0: ...
-vm.drop(session_id)   # 세션이 끝나면
+vm.drop(session_id)   # when the session ends
 ```
 
-- 녹화된 주행에서 확인하려면: `python code/vm_example.py --asl <rollout.asl> --ckpt weights/vm_v1.pt` (0.4 s마다 출력, parquet 저장)
-- 규칙을 오프라인으로 맞춰 보려면: `data/pred_h3.parquet` — H3 홀드아웃 29,164시각의 모듈 출력과 정답(`true_*`)이 나란히 있습니다.
+- To check on a recorded drive: `python code/vm_example.py --asl <rollout.asl> --ckpt weights/vm_v1.pt` (prints every 0.4 s, saves parquet)
+- To tune rules offline: `data/pred_h3.parquet` — module outputs and labels (`true_*`) side by side for 29,164 timestamps of the H3 holdout.
 
-### 드라이버에 붙일 때 체크리스트
-1. **이미지에 넣을 것**: `code/`의 `vm_spec.py`, `vm_model.py`, `vm_rt.py`와 `weights/vm_v1.4.pt`(70 MB; v1.1이면 `vm_v1.pt` 60 MB)를 넣습니다. v1.2 이후 가중치는 새 코드로만 읽힙니다. DINOv3 저장소와 가중치는 fv2c 계열 드라이버 이미지에 이미 들어 있습니다(`ctx_fv2c/Dockerfile` 8–9행이 `/app/jm_sft/dinov3_repo`와 `/app/jm_sft/dinov3_convnext_tiny_pretrain_lvd1689m-21b726bb.pth`로 복사하고, 이 폴더의 가중치와 md5 e2c4f1d3…가 같습니다).
-2. **카메라 입력**: `submit_image_observation()`에서 6개 카메라 전부를 `vm.feed()`로 넘깁니다. 지금 배포 머리는 망원 카메라를 받지 않으니 빠뜨리지 마세요.
-3. **미리 디코딩**: 판단을 시작할 때(지금 `heads_rt.start()`를 부르는 자리) `vm.start(sid)`를 부르고, 판단 시점에 `vm.predict(sid, 우리 차 속도)`를 부릅니다.
-4. **None 처리**: 주행 시작 후 2.4 s 동안은 `None`이 나옵니다. 그동안 가드는 아무것도 하지 않게 하세요.
-5. **배포 머리와의 관계**: 이 모듈이 배포 머리를 대체하면 VRAM은 거의 그대로입니다. 둘 다 두면 가중치 58 MiB 이상이 더 듭니다.
-6. **스모크 필수**: 붙인 뒤 D374와 같은 방식으로 4장면 스모크를 돌려서, 최대 VRAM이 16,384 MiB 미만인지와 판단 시간 중앙값의 증가를 확인하세요.
+### Checklist for attaching to the driver
+1. **What to put in the image**: `vm_spec.py`, `vm_model.py`, `vm_rt.py` from `code/`, and `weights/vm_v1.4.pt` (70 MB; for v1.1, `vm_v1.pt` 60 MB). Weights from v1.2 onward load only with the new code. The DINOv3 repo and weights are already in the fv2c-family driver images (lines 8–9 of `ctx_fv2c/Dockerfile` copy them to `/app/jm_sft/dinov3_repo` and `/app/jm_sft/dinov3_convnext_tiny_pretrain_lvd1689m-21b726bb.pth`, and the md5 e2c4f1d3… matches the weights in this folder).
+2. **Camera input**: in `submit_image_observation()`, pass all 6 cameras to `vm.feed()`. The current deployed heads do not take the telephoto camera, so do not leave it out.
+3. **Pre-decoding**: call `vm.start(sid)` when a decision starts (where `heads_rt.start()` is called now), and call `vm.predict(sid, ego_speed)` at decision time.
+4. **Handling None**: for the first 2.4 s after the drive starts, the output is `None`. Make the guard do nothing during that time.
+5. **Relation to the deployed heads**: if this module replaces the deployed heads, VRAM stays about the same. Keeping both costs 58 MiB or more extra for weights.
+6. **Smoke test required**: after attaching, run a 4-scene smoke the same way as D374, and check that peak VRAM is below 16,384 MiB and how much the median decision time increases.
 
-### 비용 — 대회 제약(드라이버 VRAM 한도 16,384 MiB, 추론 시간)과 함께 보세요
+### Cost — read together with the competition limits (driver VRAM limit 16,384 MiB, inference time)
 
-빈 GPU, 별도 프로세스에서 원시 JPEG로 쟀습니다(`training/vm_bench.py`, RTX 5090, 1.6 s 간격 호출 20회).
+Measured on an idle GPU, in a separate process, with raw JPEGs (`training/vm_bench.py`, RTX 5090, 20 calls at 1.6 s intervals).
 
-| 항목 | 기본(인코더 5장씩) | 2장씩 |
+| Item | Default (encoder, 5 images at a time) | 2 at a time |
 |---|---|---|
-| 가중치 | 58 MiB | 58 MiB |
-| 호출 중 최대 추가 할당 | 94 MiB | 78 MiB |
-| **프로세스 메모리 증가**(빈 CUDA 컨텍스트 대비, nvidia-smi 기준) | **+238 MiB** | +196 MiB |
-| GPU 시간(인코더 + 디코더) | 약 23 ms(빈 GPU) | 약 2배 |
-| CPU JPEG 디코딩 | 약 45–60 ms → `start()`로 VLM 생성 중에 미리 돌리면 숨겨짐 | 같음 |
+| Weights | 58 MiB | 58 MiB |
+| Peak extra allocation during a call | 94 MiB | 78 MiB |
+| **Process memory increase** (vs. an empty CUDA context, per nvidia-smi) | **+238 MiB** | +196 MiB |
+| GPU time (encoder + decoder) | about 23 ms (idle GPU) | about 2× |
+| CPU JPEG decoding | about 45–60 ms → hidden if run ahead with `start()` during VLM generation | same |
 
-- **v1.4**: 별도 프로세스 +248 MiB(v1.3 +244, `reports/bench_v1.4.txt`), 헤드 +0.6–0.8 ms.
-- **v1.2 · v1.3(차선 포함)**: +244 MiB(v1.1 +238 MiB), 디코더 시간 +1–3 ms(빈 GPU 두 번 잼, `reports/bench_v1.2.txt`). 인코더는 v1.1과 같습니다.
-- **VRAM 예산**: 지금 제출 이미지는 스모크에서 최대 15,968 MiB였습니다(배포 머리 포함, D374). 위 +238 MiB를 그대로 더하면 약 16,206 MiB로, 한도까지 약 180 MiB가 남습니다.
-- **실제로는 이보다 적을 가능성이 큽니다.** 드라이버 안에서는 VLM과 같은 PyTorch 메모리 캐시를 쓰므로, VLM이 비워 둔 캐시를 이 모듈의 계산이 재사용합니다. 배포 머리(같은 크기의 인코더)를 이 모듈로 바꾸면 거의 그대로이고, 둘 다 두면 가중치 58 MiB만큼은 확실히 늘어납니다.
-- **드라이버 이미지 스모크 (10-27, v1.3, 원격 205)**: 제출 이미지(VAIL-plus)와 같은 이미지에 v1.3을 붙였습니다. 카메라마다 `feed`, CoC 시작 때 `start`, 추론마다 `predict`를 부르고, 출력은 기록만 하고 주행에는 쓰지 않았습니다. 같은 GPU에서 붙이지 않은 기준 이미지와 같은 4장면을 차례로 돌렸습니다.
+- **v1.4**: separate process +248 MiB (v1.3 +244, `reports/bench_v1.4.txt`), heads +0.6–0.8 ms.
+- **v1.2 · v1.3 (with lane lines)**: +244 MiB (v1.1 +238 MiB), decoder time +1–3 ms (measured twice on an idle GPU, `reports/bench_v1.2.txt`). The encoder is the same as v1.1.
+- **VRAM budget**: the current submission image peaked at 15,968 MiB in the smoke (deployed heads included, D374). Adding the +238 MiB above as is gives about 16,206 MiB, leaving about 180 MiB to the limit.
+- **In practice it is likely to be less.** Inside the driver it uses the same PyTorch memory cache as the VLM, so this module's computation reuses cache the VLM has freed. Replacing the deployed heads (an encoder of the same size) with this module keeps it about the same; keeping both definitely adds the 58 MiB of weights.
+- **Driver-image smoke (10-27, v1.3, remote 205)**: v1.3 was attached to the same image as the submission image (VAIL-plus). It called `feed` per camera, `start` at CoC start, and `predict` per inference; outputs were only logged and not used for driving. On the same GPU, the same 4 scenes were run one after another with the baseline image without the module.
 
-  | 항목 | 기준 (제출과 같은 이미지) | + v1.3 | 차이 |
+  | Item | Baseline (same image as submission) | + v1.3 | Difference |
   |---|---|---|---|
-  | 드라이버 VRAM 최고 (nvidia-smi) | 15,968 MiB | **16,010 MiB** | **+42 MiB** (한도 16,384까지 374 MiB 남음) |
-  | 추론 시간 중앙값 | 2.928 s | 3.032 s | +3.6 % (+104 ms) |
-  | `predict()` 한 번 | — | 중앙 35 ms, p90 46 ms (JPEG 풀기는 `start()`로 숨겨져 0.1 ms; 인코더 28 ms, 헤드 7 ms) | |
-  | 주행 | | | 4장면 × 199틱 동안 차이 0.0 m (출력을 안 쓰므로 같음) |
-  | 오류 | | `predict` 53번 중 출력 49번(처음 2.4 s는 None), 오류 0 | |
+  | Driver peak VRAM (nvidia-smi) | 15,968 MiB | **16,010 MiB** | **+42 MiB** (374 MiB left to the 16,384 limit) |
+  | Median inference time | 2.928 s | 3.032 s | +3.6 % (+104 ms) |
+  | One `predict()` call | — | median 35 ms, p90 46 ms (JPEG decoding hidden by `start()`, 0.1 ms; encoder 28 ms, heads 7 ms) | |
+  | Drive | | | 0.0 m difference over 4 scenes × 199 ticks (identical, since the outputs are not used) |
+  | Errors | | output on 49 of 53 `predict` calls (None in the first 2.4 s), 0 errors | |
 
-  - VLM과 같은 PyTorch 메모리 캐시를 나눠 써서, 별도 프로세스에서 잰 +244 MiB보다 훨씬 적게(+42 MiB) 늘었습니다.
-  - 첫 `predict`는 1.3 s 걸립니다(GPU 커널 준비). 첫 판단 전에 한 번 미리 부르면 숨길 수 있습니다.
-- **공식 평가 조건 스모크 (10-27 11:22–11:33, v1.4, 로컬)**: 읽기 전용 루트, 사용자 10001, `JM_*` 환경 변수 없이 이미지에 구운 값으로 돌렸습니다. 기준 이미지와 v1.4를 붙인 이미지를 같은 시각에 다른 GPU 쌍에서 같은 4장면으로 돌렸습니다.
+  - Because it shares the PyTorch memory cache with the VLM, the increase (+42 MiB) was much smaller than the +244 MiB measured in a separate process.
+  - The first `predict` takes 1.3 s (GPU kernel warm-up). Calling it once before the first decision hides this.
+- **Official-evaluation-conditions smoke (10-27 11:22–11:33, v1.4, local)**: read-only root, user 10001, no `JM_*` environment variables, run with the values baked into the image. The baseline image and the image with v1.4 attached were run at the same time on different GPU pairs with the same 4 scenes.
 
-  | 항목 | 기준 (제출과 같은 이미지) | + v1.4 | 차이 |
+  | Item | Baseline (same image as submission) | + v1.4 | Difference |
   |---|---|---|---|
-  | 드라이버 VRAM 최고 (5 s 간격) | 15,972 MiB | **15,996 MiB** | **+24 MiB** (한도 16,384까지 388 MiB 남음) |
-  | 추론 시간 중앙값 / p90 | 2.589 / 3.206 s | 2.721 / 3.362 s | +5.1 % / +4.9 % |
-  | `predict()` 한 번 | — | 33–49 ms | |
-  | 결과 · 주행 | 4 / 4 통과 | 4 / 4 통과 | 기준 주행과 차이 0.0 m (출력을 안 쓰므로 같음) |
-  | 출력 | | `predict` 49번 중 45번(각 주행의 첫 판단은 2.4 s 전이라 None), 오류 0 | |
+  | Driver peak VRAM (5 s sampling) | 15,972 MiB | **15,996 MiB** | **+24 MiB** (388 MiB left to the 16,384 limit) |
+  | Median / p90 inference time | 2.589 / 3.206 s | 2.721 / 3.362 s | +5.1 % / +4.9 % |
+  | One `predict()` call | — | 33–49 ms | |
+  | Result · drive | 4 / 4 passed | 4 / 4 passed | 0.0 m difference from the baseline drive (identical, since the outputs are not used) |
+  | Output | | 45 of 49 `predict` calls (the first decision of each run is before 2.4 s, so None), 0 errors | |
 
-  - 같은 시각에 이 서버에서 CPU 분석 작업(nice 19)이 돌고 있었습니다. 원격 스모크(+3.6 %)보다 추론 증가가 조금 큰 것은 그 영향일 수 있습니다.
-- **팀원이 실제로 쓰는 방식으로 붙인 뒤에도 같은 스모크를 한 번 더 하세요.** D374와 같은 방식으로 최대 VRAM과 호출 시간을 기준선과 비교하고, 16,384 MiB를 넘으면 안 됩니다.
-- **시간**: 드라이버 판단 1회(중앙 약 2.9 s)에 GPU 약 23 ms가 더해집니다(+1 % 미만). JPEG 디코딩을 `start()`로 숨기지 않으면 약 50 ms가 더 붙습니다.
+  - At the same time, a CPU analysis job (nice 19) was running on this server. That may be why the inference increase is slightly larger than in the remote smoke (+3.6 %).
+- **After a teammate attaches it the way they will actually use it, run the same smoke once more.** Compare peak VRAM and call time against the baseline the same way as D374; it must not exceed 16,384 MiB.
+- **Time**: about 23 ms of GPU time is added to 1 driver decision (median about 2.9 s) (under +1 %). If JPEG decoding is not hidden with `start()`, about 50 ms more is added.
 
-## 4. 정확도 (v1.1 = F안 epoch 5)
+## 4. Accuracy (v1.1 = variant F, epoch 5)
 
-두 홀드아웃에서 쟀습니다. 둘 다 학습과 체크포인트 선택에 한 번도 쓰지 않았습니다.
-- **H3**: 200장면, 29,164시각
-- **b2hold**: 353장면, 40,204시각
+Measured on two holdouts. Neither was ever used for training or checkpoint selection.
+- **H3**: 200 scenes, 29,164 timestamps
+- **b2hold**: 353 scenes, 40,204 timestamps
 
-"배포 머리"는 지금 드라이버의 front / rear / front_depart 머리를 같은 프레임에 돌린 값입니다. 정답은 모두 이 모듈의 차로 기준 정의를 씁니다. 전체 표는 `reports/METRICS_h3.md`, `reports/METRICS_b2hold.md`에 있습니다.
+"Deployed heads" means the current driver's front / rear / front_depart heads run on the same frames. All labels use this module's lane-based definitions. Full tables are in `reports/METRICS_h3.md`, `reports/METRICS_b2hold.md`.
 
-### 4.1 우리 차로 앞차(`F0`) 간격 — H3
+### 4.1 Ego-lane lead vehicle (`F0`) gap — H3
 
-| 실제 간격 | 중앙 오차 | 1 m 안 | 2 m 넘게 멀게 봄 | 80 % 구간 포함률 | 배포 머리 중앙 오차 |
+| True gap | Median error | Within 1 m | Overestimated by > 2 m | 80 % interval coverage | Deployed heads median error |
 |---|---|---|---|---|---|
 | 0–5 m | 0.47 m | 75 % | 13 % | 75 % | 3.17 m |
 | 5–10 m | 0.52 m | 73 % | 7 % | 83 % | 1.88 m |
@@ -188,14 +188,14 @@ vm.drop(session_id)   # 세션이 끝나면
 | 20–40 m | 1.89 m | 29 % | 27 % | 81 % | 7.74 m |
 | 40–80 m | 4.55 m | 13 % | 32 % | 77 % | 9.41 m |
 
-- **대기열**(우리 차가 서 있고 앞차가 15 m 안): 1 m 안 **67 %**, 2 m 넘게 멀게 봄 13 %입니다. 배포 머리는 15 % / 67 %입니다.
-  - b2hold에서는 1 m 안 **84 %**, 멀게 봄 4 %입니다(배포 머리 21 % / 55 %).
-  - 오차 분위수는 10 % −1.68 m, 중앙 −0.23 m, 90 % +3.08 m입니다. 가끔 크게 멀게 보는 꼬리가 있으니, 출발 규칙에는 아래쪽 구간(`gap - 1.61*gap_b`)을 쓰세요. 실제 간격보다 작을 확률이 91 %입니다.
-- **b2hold 앞차 간격 중앙 오차**: 0.48 / 0.52 / 0.74 / 1.14 / 1.98 / 6.15 m(구간 순서는 위 표와 같음)입니다.
+- **Queue** (ego stopped, lead vehicle within 15 m): within 1 m **67 %**, overestimated by > 2 m 13 %. Deployed heads: 15 % / 67 %.
+  - On b2hold: within 1 m **84 %**, overestimated 4 % (deployed heads 21 % / 55 %).
+  - Error quantiles: 10 % −1.68 m, median −0.23 m, 90 % +3.08 m. There is an occasional tail of large overestimates, so use the lower bound (`gap - 1.61*gap_b`) for departure rules. It is smaller than the true gap with probability 91 %.
+- **b2hold lead-vehicle gap median error**: 0.48 / 0.52 / 0.74 / 1.14 / 1.98 / 6.15 m (bins in the same order as the table above).
 
-### 4.2 우리 차로 뒤차(`R0`) 간격 — H3
+### 4.2 Ego-lane rear vehicle (`R0`) gap — H3
 
-| 실제 간격 | 중앙 오차 | 1 m 안 | 2 m 넘게 멀게 봄 | 80 % 구간 포함률 | 배포 머리 중앙 오차 |
+| True gap | Median error | Within 1 m | Overestimated by > 2 m | 80 % interval coverage | Deployed heads median error |
 |---|---|---|---|---|---|
 | 0–5 m | 0.51 m | 78 % | 12 % | 74 % | 1.48 m |
 | 5–10 m | 0.61 m | 72 % | 6 % | 78 % | 1.74 m |
@@ -203,220 +203,220 @@ vm.drop(session_id)   # 세션이 끝나면
 | 20–30 m | 2.16 m | 28 % | 25 % | 69 % | 3.47 m |
 | 30–50 m | 3.42 m | 16 % | 24 % | 73 % | 4.95 m |
 
-뒤차의 80 % 구간은 H3에서 조금 좁습니다(69–78 %). 보수적으로 쓰려면 `gap_b`에 1.2를 곱하세요.
+For rear vehicles, the 80 % interval is slightly narrow on H3 (69–78 %). To be conservative, multiply `gap_b` by 1.2.
 
-### 4.3 차가 있나, 속도 — H3
+### 4.3 Presence and speed — H3
 
-| 칸 | 있나 AUC | 속력 MAE | 접근 속도 MAE | 배포 머리 접근 속도 MAE | 1.6 s 뒤 이동 MAE | 반대 방향 AUC |
+| Slot | Presence AUC | Speed MAE | Closing speed MAE | Deployed heads closing speed MAE | 1.6 s movement MAE | Oncoming AUC |
 |---|---|---|---|---|---|---|
-| F0 (우리 차로 앞) | 0.951 | 1.06 m/s | 1.03 m/s | 1.79 m/s | 2.0 m | 0.80 |
-| R0 (우리 차로 뒤) | 0.969 | 0.97 | 0.92 | 1.37 | 1.7 | 0.89 |
-| F1 / R1 (왼쪽 차로) | 0.924 / 0.965 | 1.32 / 1.30 | 1.74 / 1.58 | — | 2.6 / 2.4 | 0.97 / 0.99 |
-| F-1 / R-1 (오른쪽 차로) | 0.921 / 0.945 | 0.93 / 0.85 | 0.92 / 0.84 | — | 1.8 / 1.5 | 0.75 / 0.84 |
-| ±2 차로 | 0.82–0.89 | 1.4–2.2 | 1.3–3.0 | — | 2.0–3.6 | 0.74–0.94 |
+| F0 (ego lane, ahead) | 0.951 | 1.06 m/s | 1.03 m/s | 1.79 m/s | 2.0 m | 0.80 |
+| R0 (ego lane, behind) | 0.969 | 0.97 | 0.92 | 1.37 | 1.7 | 0.89 |
+| F1 / R1 (left lane) | 0.924 / 0.965 | 1.32 / 1.30 | 1.74 / 1.58 | — | 2.6 / 2.4 | 0.97 / 0.99 |
+| F-1 / R-1 (right lane) | 0.921 / 0.945 | 0.93 / 0.85 | 0.92 / 0.84 | — | 1.8 / 1.5 | 0.75 / 0.84 |
+| ±2 lanes | 0.82–0.89 | 1.4–2.2 | 1.3–3.0 | — | 2.0–3.6 | 0.74–0.94 |
 
-- 위 값은 앞뒤 40 m 안, 실제로 차가 있을 때의 오차입니다.
-- 왼쪽 차로 칸은 반대 방향 차가 많아서 접근 속도 오차가 큽니다.
-- **우리 차 속도를 안 넣으면**(같은 구조의 v1 E안에서 잼): 앞차 속력 MAE가 1.18 → 1.91 m/s로 나빠집니다. 간격과 접근 속도는 거의 그대로입니다.
+- The values above are errors within 40 m ahead and behind, when a vehicle is actually present.
+- Left-lane slots have many oncoming vehicles, so their closing-speed error is large.
+- **Without ego speed as input** (measured on v1 variant E, same architecture): lead-vehicle speed MAE worsens from 1.18 → 1.91 m/s. Gap and closing speed stay about the same.
 
-### 4.4 우리 차 위치 · 도로 · 정지선 · 보행자 — H3
+### 4.4 Ego position · road · stop line · pedestrians — H3
 
-| 출력 | 정확도 |
+| Output | Accuracy |
 |---|---|
-| `lane_offset` | MAE 0.32 m, 중앙 0.20 m, 0.3 m 안 66 %, 0.5 m 안 82 %. **1 m 넘는 이탈 감지는 약합니다**(아래 참고) |
+| `lane_offset` | MAE 0.32 m, median 0.20 m, within 0.3 m 66 %, within 0.5 m 82 %. **Detection of deviation over 1 m is weak** (see below) |
 | `heading_err` | MAE 1.4° |
 | `lane_width` | MAE 0.44 m |
-| `dist_road_left` / `dist_road_right` (10 m 안) | MAE 1.92 / 1.09 m |
+| `dist_road_left` / `dist_road_right` (within 10 m) | MAE 1.92 / 1.09 m |
 | `lane_left_exists` / `lane_right_exists` | AUC 0.930 / 0.940 |
 | `oncoming_left` | AUC 0.897 |
-| `stop_line.present` / `dist` | AUC 0.865 / MAE 14 m(참고용) |
-| `vru.present` / `gap` | AUC 0.832 / MAE 10 m(참고용) |
+| `stop_line.present` / `dist` | AUC 0.865 / MAE 14 m (reference only) |
+| `vru.present` / `gap` | AUC 0.832 / MAE 10 m (reference only) |
 
-**차로 이탈 감지**(실제 |offset| > 1 m, 시각의 7 %): `abs(lane_offset) > 0.6`이면 정밀도 33 %, 재현율 29 %이고, `> 0.8`이면 49 % / 17 %입니다. 1 m 넘게 벗어난 정답의 상당수가 차선 표시가 없는 도로라 사진으로 맞히기 어렵습니다. 이탈 가드는 `dist_road_*`, 옆 차로 점유, 기존 route 가드를 함께 쓰세요.
+**Lane deviation detection** (true |offset| > 1 m, 7 % of timestamps): `abs(lane_offset) > 0.6` gives precision 33 %, recall 29 %; `> 0.8` gives 49 % / 17 %. Many of the labels with more than 1 m offset are on roads without lane markings, which are hard to get right from images. For a deviation guard, combine `dist_road_*`, adjacent-lane occupancy, and the existing route guard.
 
-### 4.5 가드 작동점 — H3 (`reports/OPS_h3.md`)
+### 4.5 Guard operating points — H3 (`reports/OPS_h3.md`)
 
-**뒤차 위험**(우리 차로 뒤차 TTC < 4 s, 달리는 중; 실제 비율 2.1 %)
+**Rear-vehicle risk** (ego-lane rear vehicle TTC < 4 s, while moving; true rate 2.1 %)
 
-| 규칙 (k = 80 % 구간 폭을 위험 쪽으로 얼마나 당기나) | 정밀도 | 재현율 | 켜지는 비율 |
+| Rule (k = how far the 80 % interval width is pulled toward the risky side) | Precision | Recall | Firing rate |
 |---|---|---|---|
-| `R0.present > 0.5`, k = −0.5 (보수적) | 80 % | 33 % | 0.9 % |
-| k = 0 (평균값) | 64 % | 58 % | 1.9 % |
+| `R0.present > 0.5`, k = −0.5 (conservative) | 80 % | 33 % | 0.9 % |
+| k = 0 (mean value) | 64 % | 58 % | 1.9 % |
 | k = +0.5 | 39 % | 82 % | 4.4 % |
-| k = +1.0 (민감) | 23 % | 92 % | 8.5 % |
-| 참고: 배포 머리(TTC 확률 > 0.8, 규칙 C) | 25 % | 79 % | 5.3 % |
+| k = +1.0 (sensitive) | 23 % | 92 % | 8.5 % |
+| Reference: deployed heads (TTC probability > 0.8, rule C) | 25 % | 79 % | 5.3 % |
 
-- b2hold에서는 k = 0일 때 정밀도 73 %, 재현율 64 %입니다(배포 머리 38 % / 80 %).
+- On b2hold at k = 0: precision 73 %, recall 64 % (deployed heads 38 % / 80 %).
 
-**앞차 출발**(우리 차가 서 있음, 40 m 안 앞차가 1 m/s 넘게 움직이기 시작)
+**Lead vehicle departure** (ego stopped, lead vehicle within 40 m starts moving faster than 1 m/s)
 
-| 규칙 | 재현율 | 서 있는 앞차에 헛발동 |
+| Rule | Recall | False firing on a stopped lead vehicle |
 |---|---|---|
 | `F0.present > 0.5 and F0.speed > 1.0` | 71 % | 3.5 % |
 | `F0.present > 0.5 and F0.speed > 1.5` | 62 % | 2.3 % |
 | `F0.present > 0.9 and F0.speed > 2.0` | 40 % | 1.3 % |
-| 참고: 배포 떠남 머리 v2 (p > 0.9) | 38 % | 2.8 % |
+| Reference: deployed departure head v2 (p > 0.9) | 38 % | 2.8 % |
 
-- 옆 차로 차만 움직이는 경우의 헛발동은 4.4 %입니다(배포 머리 6.8 %).
-- b2hold에서는 재현율 77 %(배포 53 %)입니다.
+- False firing when only an adjacent-lane vehicle moves: 4.4 % (deployed heads 6.8 %).
+- On b2hold: recall 77 % (deployed 53 %).
 
-**옆 차로 10 m 안 점유**(앞이나 뒤, 달리는 중): 왼쪽은 정밀도 86 %, 재현율 91 %이고, 오른쪽은 78 % / 93 %입니다.
+**Adjacent-lane occupancy within 10 m** (ahead or behind, while moving): left precision 86 %, recall 91 %; right 78 % / 93 %.
 
-### 4.6 하모나이저 켬 / 끔 (`reports/HARMONIZER.md`, `reports/HARMONIZER_LANE.md`, v1.2 · v1.3으로 다시 잼 10-27)
+### 4.6 Harmonizer on / off (`reports/HARMONIZER.md`, `reports/HARMONIZER_LANE.md`, re-measured with v1.2 · v1.3 on 10-27)
 
-H3의 하모나이저 켬 장면을 같은 자세로 켬 · 끔 두 번 렌더해서 짝지어 비교했습니다(92표본, 368쌍). v1.2의 기존 출력은 v1.1과 같습니다.
+Harmonizer-on scenes from H3 were rendered twice from the same pose, on · off, and compared in pairs (92 samples, 368 pairs). v1.2's existing outputs are the same as v1.1's.
 
-| 항목 | 끔 MAE | 켬 MAE | 차이(켬 − 끔, ± 표준오차) |
+| Item | Off MAE | On MAE | Difference (on − off, ± standard error) |
 |---|---|---|---|
-| 앞차 간격 | 1.88 m | 1.83 m | −0.06 ± 0.12 |
-| 뒤차 간격 | 2.38 m | 2.13 m | −0.25 ± 0.14 |
-| 앞 · 뒤 접근 속도 | 1.24 / 0.87 m/s | 1.23 / 0.86 m/s | −0.02 / −0.01 |
-| 옆 차로 앞차 간격 (오른 · 왼) | 1.99 · 3.59 m | 1.95 · 3.48 m | −0.05 · −0.11 |
-| 차가 있나 정확도 | — | — | ±0.5 %p 안 |
-| **칠해진 차로 중심 기준 위치** (`lane_lines.offset`, v1.3; v1.2는 0.141 → 0.170) | 0.151 m | **0.165 m** | **+0.014 ± 0.008** |
-| 오른쪽 선 위치 (v1.3) | 0.299 m | 0.336 m | +0.037 ± 0.013 |
-| 왼쪽 선 위치 (v1.3) | 0.238 m | 0.237 m | 0.000 |
+| Lead-vehicle gap | 1.88 m | 1.83 m | −0.06 ± 0.12 |
+| Rear-vehicle gap | 2.38 m | 2.13 m | −0.25 ± 0.14 |
+| Lead · rear closing speed | 1.24 / 0.87 m/s | 1.23 / 0.86 m/s | −0.02 / −0.01 |
+| Adjacent-lane lead gap (right · left) | 1.99 · 3.59 m | 1.95 · 3.48 m | −0.05 · −0.11 |
+| Presence accuracy | — | — | within ±0.5 %p |
+| **Position relative to the painted lane center** (`lane_lines.offset`, v1.3; v1.2 was 0.141 → 0.170) | 0.151 m | **0.165 m** | **+0.014 ± 0.008** |
+| Right line position (v1.3) | 0.299 m | 0.336 m | +0.037 ± 0.013 |
+| Left line position (v1.3) | 0.238 m | 0.237 m | 0.000 |
 
-- 최종 평가처럼 하모나이저를 켜도 **차 인식은 그대로이거나 조금 낫습니다.**
-- **칠해진 차선은 하모나이저를 켜면 조금 나빠집니다**(특히 오른쪽 선). 차선 정답은 끈 렌더의 선생님 값입니다. 선생님 자신은 켬 · 끔에서 2–4 cm밖에 다르지 않으니 학생 쪽 약점입니다.
-- 켠 상태에서도 v1.1의 `lane_offset`(0.215 m)보다는 정확합니다.
-- v1.3은 켠 렌더를 4배 더 보며 학습한 판입니다. 켬 · 끔 차이는 v1.2의 절반(+0.014 m)입니다. 켠 렌더 오차는 0.165 m로 v1.2(0.170 m)와 비슷하고, 오른쪽 선은 켰을 때 여전히 약합니다(D386 · D387).
+- With the harmonizer on, as in the final evaluation, **vehicle perception stays the same or gets slightly better.**
+- **Painted lane lines get slightly worse with the harmonizer on** (especially the right line). The lane-line labels are the teacher's values on the off renders. The teacher itself differs by only 2–4 cm between on · off, so this is a weakness on the student side.
+- Even with it on, it is more accurate than v1.1's `lane_offset` (0.215 m).
+- v1.3 is the version trained with 4× more exposure to harmonizer-on renders. Its on · off difference is half that of v1.2 (+0.014 m). Error on the on renders is 0.165 m, similar to v1.2 (0.170 m), and the right line is still weak with it on (D386 · D387).
 
-### 4.7 망원 카메라가 없을 때 — H3 앞차 간격 중앙 오차
-0–10 m 0.65 m · 10–20 m 2.03 m · 20–40 m 4.27 m · 40–80 m 9.45 m. 망원 카메라가 있을 때(0.47–0.52 / 1.05–1.26 / 1.89 / 4.55 m)보다 크게 나쁩니다.
+### 4.7 Without the telephoto camera — H3 lead-vehicle gap median error
+0–10 m 0.65 m · 10–20 m 2.03 m · 20–40 m 4.27 m · 40–80 m 9.45 m. Much worse than with the telephoto camera (0.47–0.52 / 1.05–1.26 / 1.89 / 4.55 m).
 
-### 4.8 v1(E안)과 비교
-v1.1(F안)은 인코더 stage3 전체(9블록)를 미세조정한 것만 다릅니다. 구조와 실행 비용은 같습니다.
-- 나아진 것: 앞 · 뒤 차 간격(특히 10–15 m 멀게 봄 26 → 17 %, 40–80 m 5.25 → 4.55 m), 속력 · 접근 속도, 뒤차 전 구간.
-- 조금 나빠진 것: 우리 차 차로 위치(MAE 0.305 → 0.319 m), 도로 끝 거리, 오른쪽 차로 반대 방향 판단(AUC 0.83 → 0.75).
-- 선택은 결과를 보기 전에 정한 규칙으로 했습니다(전체 내부 검증 합성 점수 2.966 → 2.833, 4.5 % 개선).
-- v1 체크포인트는 `weights/vm_v1_E_prev.pt`에 그대로 있습니다.
+### 4.8 Comparison with v1 (variant E)
+v1.1 (variant F) differs only in that all of encoder stage3 (9 blocks) was fine-tuned. Architecture and runtime cost are the same.
+- Improved: lead · rear vehicle gaps (especially 10–15 m overestimation 26 → 17 %, 40–80 m 5.25 → 4.55 m), speed · closing speed, rear vehicles at all ranges.
+- Slightly worse: ego lane position (MAE 0.305 → 0.319 m), road-edge distance, right-lane oncoming classification (AUC 0.83 → 0.75).
+- The choice was made by a rule fixed before seeing the results (overall internal-validation composite score 2.966 → 2.833, 4.5 % improvement).
+- The v1 checkpoint is kept as is at `weights/vm_v1_E_prev.pt`.
 
-### 4.9 칠해진 차선 (v1.3; 괄호는 v1.2) — H3 · b2hold, 정답은 차선 검출 선생님(CLRerNet)의 값 (`reports/LANE_*.md`, v1.2는 `LANE_*_v1.2.md`)
+### 4.9 Painted lane lines (v1.3; v1.2 in parentheses) — H3 · b2hold, labels are values from the lane-detection teacher (CLRerNet) (`reports/LANE_*.md`; for v1.2, `LANE_*_v1.2.md`)
 
-| 항목 | H3 | b2hold |
+| Item | H3 | b2hold |
 |---|---|---|
-| 칠해진 차로 중심 기준 위치(`offset`) MAE | **0.128 m** (v1.2 0.134, v1.1 `lane_offset` 0.215) | **0.127 m** (0.133, 0.221) |
-| 0.6 m 넘게 쏠림 감지 (`abs(offset) > 0.6`) 정밀도 / 재현율 | 77 / 69 % (v1.2 76 / 63, v1.1 74 / 33) | 80 / 76 % (81 / 69, 78 / 29) |
-| 0.4 m 넘게 쏠림 감지 | 78 / 71 % (79 / 66) | 80 / 80 % (81 / 75) |
-| 선 보임(`seen`) AUC 왼 / 오 | 0.91 / 0.91 (0.90 / 0.91) | 0.91 / 0.89 (0.90 / 0.89) |
-| 선 보임 정밀도 / 재현율 (0.5 문턱) 왼 / 오 | 85 / 91 %, 83 / 88 % | 85 / 91 %, 81 / 86 % |
+| Position relative to the painted lane center (`offset`) MAE | **0.128 m** (v1.2 0.134, v1.1 `lane_offset` 0.215) | **0.127 m** (0.133, 0.221) |
+| Detecting offset > 0.6 m (`abs(offset) > 0.6`) precision / recall | 77 / 69 % (v1.2 76 / 63, v1.1 74 / 33) | 80 / 76 % (81 / 69, 78 / 29) |
+| Detecting offset > 0.4 m | 78 / 71 % (79 / 66) | 80 / 80 % (81 / 75) |
+| Line visible (`seen`) AUC left / right | 0.91 / 0.91 (0.90 / 0.91) | 0.91 / 0.89 (0.90 / 0.89) |
+| Line visible precision / recall (0.5 threshold) left / right | 85 / 91 %, 83 / 88 % | 85 / 91 %, 81 / 86 % |
 
-다른 항목(선 위치 `lat` 오차, 20 m 앞, 가까운 선까지 거리, 방향 차)은 `reports/LANE_*.md`에 있습니다. 대체로 v1.2와 비슷합니다(왼 · 오 선 `lat` 중앙 오차 약 0.12–0.16 m).
+Other items (line position `lat` error, 20 m ahead, distance to the nearer line, heading difference) are in `reports/LANE_*.md`. They are broadly similar to v1.2 (left · right line `lat` median error about 0.12–0.16 m).
 
-- **정답의 질**: 선생님은 학습에만 쓰고 대회 이미지에는 안 들어갑니다. 학습에 안 쓴 H3 48장면을 눈으로 확인했습니다.
-  - 그린 선 38장면 중 34개가 실제 칠해진 선 위였고, 1개는 한 칸 바깥 선을 잡았고, 3개는 안개 · 깨진 렌더라 판단이 어려웠습니다.
-  - 선이 없다고 한 10장면 중 3개는 밤 · 안개 · 교차로 중앙선을 놓쳤습니다.
-  - 두 번째 검출기(UFLDv2)와 같은 선을 보면 위치 차이는 중앙 7–10 cm입니다.
+- **Label quality**: the teacher is used only for training and is not in the competition image. 48 H3 scenes not used for training were checked by eye.
+  - Of 38 scenes where it drew lines, 34 were on the actual painted lines, 1 picked the line one lane further out, and 3 were hard to judge (fog · broken renders).
+  - Of 10 scenes where it reported no lines, 3 missed lines (night · fog · an intersection center line).
+  - Where a second detector (UFLDv2) sees the same line, the median position difference is 7–10 cm.
 
-### 4.10 내 칠해진 차로 안 앞차 (v1.4) — H3 · b2hold (`reports/PAINTED_LEAD_*.md`), 정답은 선생님의 칠해진 선 + 기록된 차 위치
+### 4.10 Lead vehicle in the ego's painted lane (v1.4) — H3 · b2hold (`reports/PAINTED_LEAD_*.md`), labels are the teacher's painted lines + recorded vehicle positions
 
-| 항목 | H3 | b2hold |
+| Item | H3 | b2hold |
 |---|---|---|
-| `painted_lead.present` AUC (정밀도 / 재현율, 0.5 문턱) | **0.995** (99 / 92 %) | **0.995** (99 / 93 %) |
-| `painted_lead.gap` 중앙 오차 (MAE) | 0.66 m (1.01 m) | 0.67 m (1.21 m) |
-| `painted_lead.lat` 중앙 오차 | 0.26 m | 0.23 m |
-| "지도 앞차 F0가 내 칠해진 차로 밖" 감지 AUC: `1 − map_lead_in_lane` vs 지도 기준 `abs(F0.lat)`만 쓸 때 | **0.945** vs 0.745 (56건) | **0.980** vs 0.816 (126건) |
-| `map_lead_in_lane < 0.5`로 "밖" 표시: 정밀도 / 재현율 | 37 / 62 % | 42 / 77 % |
-| 지도 앞차는 20 m 안에 있는데 칠해진 내 차로에는 차가 없을 때 `present < 0.5` | 82 % (103건) | 85 % (139건) |
+| `painted_lead.present` AUC (precision / recall, 0.5 threshold) | **0.995** (99 / 92 %) | **0.995** (99 / 93 %) |
+| `painted_lead.gap` median error (MAE) | 0.66 m (1.01 m) | 0.67 m (1.21 m) |
+| `painted_lead.lat` median error | 0.26 m | 0.23 m |
+| Detection AUC for "map lead vehicle F0 is outside the ego's painted lane": `1 − map_lead_in_lane` vs. map-based `abs(F0.lat)` alone | **0.945** vs 0.745 (56 cases) | **0.980** vs 0.816 (126 cases) |
+| Flagging "outside" with `map_lead_in_lane < 0.5`: precision / recall | 37 / 62 % | 42 / 77 % |
+| `present < 0.5` when the map lead vehicle is within 20 m but the ego's painted lane has no vehicle | 82 % (103 cases) | 85 % (139 cases) |
 
-- 지도 앞차가 칠해진 내 차로 밖에 있는 경우는 드뭅니다(정답이 있는 시점의 약 3 %). 그래서 "밖" 표시의 정밀도가 낮습니다(약 40 %). 단독으로 막는 규칙보다는 `F0`와 다를 때 확인하는 용도로 쓰세요.
+- The map lead vehicle being outside the ego's painted lane is rare (about 3 % of timestamps with labels). So the precision of the "outside" flag is low (about 40 %). Use it as a check when it disagrees with `F0`, rather than as a standalone blocking rule.
 
-## 5. 가드 규칙 팁
+## 5. Guard rule tips
 
-숫자는 H3 홀드아웃에서 잰 작동점입니다(`reports/OPS_h3.md`). 문턱값은 팀에서 정하되, 아래를 출발점으로 쓰세요.
+The numbers are operating points measured on the H3 holdout (`reports/OPS_h3.md`). The team sets the thresholds, but use the following as a starting point.
 
-- **"차가 있다 / 없다"**: `present > 0.5`가 기본입니다. "앞이 비었다"처럼 없음을 확신해야 하는 규칙은 `present < 0.3`처럼 더 낮게 잡으세요.
-- **보수적인 간격**: `gap - 1.61 * gap_b`(80 % 구간의 아래 끝)을 쓰면 실제 간격보다 작게 볼 확률이 약 90 %입니다(10–40 m 앞차에서 92 %). 출발 · 가속 규칙에 쓰세요.
-- **앞차 간격을 얼마나 믿을까**: 10–40 m에서 2 m 넘게 멀게 보는 경우는 대부분 차로 경계에 걸친 차처럼 모델이 덜 확신할 때 나옵니다. 그때는 `present`가 낮고 `gap_b`가 넓어집니다(H3 10–40 m 앞차).
+- **"Vehicle present / absent"**: `present > 0.5` is the default. For rules that must be sure of absence, such as "the road ahead is clear", set it lower, e.g. `present < 0.3`.
+- **Conservative gap**: with `gap - 1.61 * gap_b` (lower end of the 80 % interval), the probability of reading less than the true gap is about 90 % (92 % for lead vehicles at 10–40 m). Use it for departure · acceleration rules.
+- **How much to trust the lead-vehicle gap**: at 10–40 m, overestimates of more than 2 m mostly occur when the model is less confident, such as with a vehicle straddling a lane boundary. In those cases `present` is low and `gap_b` is wide (H3 lead vehicles at 10–40 m).
 
-  | `F0.present` 문턱 | 남는 앞차 | 2 m 넘게 멀게 봄 | 1 m 안 |
+  | `F0.present` threshold | Lead vehicles kept | Overestimated by > 2 m | Within 1 m |
   |---|---|---|---|
-  | 없음 | 100 % | 23 % | 36 % |
+  | None | 100 % | 23 % | 36 % |
   | ≥ 0.7 | 86 % | 18 % | 41 % |
   | ≥ 0.9 | 68 % | 13 % | 47 % |
-- **뒤차 위험(TTC)**: `ttc = gap / closing`입니다. 민감도는 `gap - k*1.61*gap_b`, `closing + k*1.61*closing_b`의 k로 조절합니다. k를 올리면 더 일찍, 더 자주 켜집니다(작동점 표 4.5).
-- **앞차 출발**(우리가 서 있을 때): `F0.present > 0.5 and F0.speed > 1.0`이면 앞차가 움직이기 시작했다는 뜻입니다. 옆 차로 차가 움직여도 F0에는 거의 잡히지 않습니다. 이 착각을 줄이는 것이 이번 모듈의 주목적이었습니다.
-- **옆 차로로 비킬 수 있나**: `F±1`, `R±1`의 `present`와 `gap`(예: 10 m 안에 차가 있으면 안 됨)을 보세요. **`oncoming`(반대 방향)을 꼭 같이 보세요.** 왼쪽 차로가 반대 차로인 도로가 많습니다. `ego.lane_left_exists`, `ego.oncoming_left`, `ego.dist_road_*`도 함께 확인하세요.
-- **끼어들기**: 옆 차로 차의 `lat_speed`(우리 쪽으로 오면 왼쪽 차는 음수, 오른쪽 차는 양수)와 `lat`을 보세요.
-- **앞으로 어떻게 움직일지**: `move_1p6`, `move_3p2`는 기록에서 실제로 움직인 거리로 학습했습니다. 앞차가 서는지 출발하는지 미리 볼 때 씁니다.
-- **빨간불 · 양보**: 이 모듈은 신호를 모릅니다. CoC의 정지 의도(빨간불 · 양보 · 보행자)와 같이 쓰세요.
-- **회전 · 굽은 길에서는 덜 믿으세요** (10-27 추가, H3에서 잼): 지난 2.4 s 동안 우리 차 방향이 5° 넘게 바뀌었으면 오차가 커지고 판단마다 값이 더 흔들립니다. 빠를 때(5 m/s 이상) 숫자입니다.
+- **Rear-vehicle risk (TTC)**: `ttc = gap / closing`. Tune sensitivity with k in `gap - k*1.61*gap_b`, `closing + k*1.61*closing_b`. Raising k makes it fire earlier and more often (operating-point table 4.5).
+- **Lead vehicle departure** (when we are stopped): `F0.present > 0.5 and F0.speed > 1.0` means the lead vehicle has started moving. An adjacent-lane vehicle moving is rarely picked up in F0. Reducing this confusion was the main goal of this module.
+- **Can we move over to an adjacent lane**: check `present` and `gap` of `F±1`, `R±1` (e.g. no vehicle within 10 m). **Always check `oncoming` (opposite direction) as well.** On many roads the left lane is the opposing lane. Also check `ego.lane_left_exists`, `ego.oncoming_left`, `ego.dist_road_*`.
+- **Cut-ins**: check `lat_speed` (moving toward us: negative for a vehicle on the left, positive for one on the right) and `lat` of adjacent-lane vehicles.
+- **How it will move next**: `move_1p6`, `move_3p2` were trained on the distance actually traveled in the logs. Use them to anticipate whether the lead vehicle will stop or start.
+- **Red light · yield**: this module does not know about signals. Use it together with the stop intent in CoC (red light · yield · pedestrian).
+- **Trust it less in turns · on curves** (added 10-27, measured on H3): if the ego heading changed by more than 5° over the last 2.4 s, errors grow and values fluctuate more from decision to decision. The numbers are for higher speeds (5 m/s or more).
 
-  | 지난 2.4 s 방향 변화 | 앞차 간격 중앙 오차 | 앞차 접근 속도 오차 | 옆 차로 차 유무 정확도 | 0.4 s 사이 앞차 간격 튐 |
+  | Heading change over the last 2.4 s | Lead gap median error | Lead closing-speed error | Adjacent-lane presence accuracy | Lead gap jitter over 0.4 s |
   |---|---|---|---|---|
-  | 5° 미만 (직진) | 1.33 m | 0.59 m/s | 89.6 % | 0.29 m |
-  | 5–20° (굽음) | 3.13 m | 1.02 m/s | 85.5 % | 1.02 m |
-  | 20° 넘음 (회전) | 2.06 m | 1.01 m/s | 82.3 % | 1.26 m |
+  | < 5° (straight) | 1.33 m | 0.59 m/s | 89.6 % | 0.29 m |
+  | 5–20° (curve) | 3.13 m | 1.02 m/s | 85.5 % | 1.02 m |
+  | > 20° (turn) | 2.06 m | 1.01 m/s | 82.3 % | 1.26 m |
 
-  방향 변화는 드라이버가 받는 ego trajectory로 계산할 수 있습니다. 이때는 문턱을 보수적으로 잡거나(`gap_b`를 넓게 쓰기) 몇 판단을 평균하세요. 이 약점을 줄이는 다음 판(시간 합치기 개선 · 판단 사이 기억)을 학습 중입니다(D384).
-- **차로 이탈 · 선 넘기 (v1.2 · v1.3)**: `lane_lines`를 쓰세요. 예: `left.seen > 0.5 and left.lat - 1.05 < 0.3`이면 왼쪽 선까지 0.3 m 안입니다. 10 m · 20 m 앞 값(`lat_10m`, `lat_20m`)과 계획 궤적의 같은 거리 옆 위치를 비교하면, 계획이 선을 넘는지 미리 볼 수 있습니다.
-- **앞차가 정말 내 차로 차인가 (v1.4)**: `lanes["F0"]`로 판단하기 전에 `painted_lead`와 맞는지 보세요. 예: 앞차 출발 판단에서 `F0.present > 0.5`인데 `painted_lead.map_lead_in_lane < 0.3`이면, 그 차는 옆 차로 차일 수 있습니다. 두 간격이 3 m 넘게 다르면 다른 차를 보고 있을 수 있습니다.
-- **차로 중심으로 당기지는 마세요**: 사람은 장면마다 칠해진 차로 중심에서 중앙 0.19 m, 14 % 장면은 0.5 m 넘게 한쪽에 붙어 달립니다(넓은 차로일수록 더). 가드는 "선을 넘지 않기"로 짜는 편이 사람 주행과 맞습니다.
-- **평활화 (10-27 추가, `reports/SMOOTHING.md`)**: H3 주행 150개를 0.1 s 판단마다 재생해서, 가드 쪽 평활화가 튐(0.4 s 사이 변화 − 실제 변화)과 오차를 어떻게 바꾸는지 쟀습니다(새 차가 들어와 값이 5 m · 2 m/s 넘게 뛰면 다시 시작).
+  The heading change can be computed from the ego trajectory the driver receives. In these cases, set thresholds conservatively (use a wider `gap_b`) or average over a few decisions. A next version that reduces this weakness (better temporal fusion · memory across decisions) is in training (D384).
+- **Lane deviation · line crossing (v1.2 · v1.3)**: use `lane_lines`. E.g. `left.seen > 0.5 and left.lat - 1.05 < 0.3` means within 0.3 m of the left line. Comparing the 10 m · 20 m-ahead values (`lat_10m`, `lat_20m`) with the planned trajectory's lateral position at the same distances shows in advance whether the plan crosses a line.
+- **Is the lead vehicle really in the ego's lane (v1.4)**: before deciding from `lanes["F0"]`, check that it agrees with `painted_lead`. E.g. in a lead-departure decision, if `F0.present > 0.5` but `painted_lead.map_lead_in_lane < 0.3`, that vehicle may be in an adjacent lane. If the two gaps differ by more than 3 m, they may be looking at different vehicles.
+- **Do not pull toward the lane center**: per scene, humans drive off the painted lane center by a median of 0.19 m, and in 14 % of scenes more than 0.5 m to one side (more so in wider lanes). Writing the guard as "do not cross the line" matches human driving better.
+- **Smoothing (added 10-27, `reports/SMOOTHING.md`)**: 150 H3 runs were replayed with a decision every 0.1 s, to measure how guard-side smoothing changes jitter (change over 0.4 s − true change) and error (restarting when a new vehicle enters and the value jumps by more than 5 m · 2 m/s).
 
-  | 방법 | 앞차 간격 튐 | 앞차 간격 오차 | 앞차 간격이 빨리 변할 때 오차 | 뒤차 간격 튐 | 뒤차 접근 속도 튐 |
+  | Method | Lead gap jitter | Lead gap error | Error when lead gap changes fast | Rear gap jitter | Rear closing-speed jitter |
   |---|---|---|---|---|---|
-  | 그대로 | 0.260 m | 1.15 m | 2.84 m | 0.284 m | 0.197 m/s |
+  | Raw | 0.260 m | 1.15 m | 2.84 m | 0.284 m | 0.197 m/s |
   | EMA 0.5 (`s = 0.5·new + 0.5·s`) | −17 % | +6 % | +11 % | −22 % | −12 % |
-  | 최근 3개 평균 | −14 % | +6 % | +12 % | −17 % | −8 % |
+  | Mean of last 3 | −14 % | +6 % | +12 % | −17 % | −8 % |
   | EMA 0.2 | −27 % | +28 % | +46 % | −40 % | −28 % |
 
-  평활화는 튐을 줄이는 만큼 반응이 늦어집니다. 급한 판단(뒤차 TTC, 앞차 급정지)은 그대로 쓰고, 상태 판단(앞차 출발, 대기열)에는 EMA 0.5 정도가 무난합니다. 강한 평활화(EMA 0.2)는 빨리 변할 때 오차가 크게 늘어 권하지 않습니다.
-- **판단 주기**: 출력은 호출마다 독립입니다. 1.6 s마다 판단한다면 한 번의 헛발동을 막으려고 두 번 연속 확인을 거는 것보다, 확률 · 구간 문턱을 조정하는 편이 반응이 빠릅니다.
+  Smoothing slows the response as much as it reduces jitter. Use raw values for urgent decisions (rear TTC, lead vehicle hard braking); for state decisions (lead departure, queue), about EMA 0.5 is reasonable. Strong smoothing (EMA 0.2) is not recommended, because error grows a lot when values change fast.
+- **Decision period**: outputs are independent per call. If deciding every 1.6 s, adjusting the probability · interval thresholds gives a faster response than requiring two consecutive confirmations to block a single false firing.
 
-## 6. 한계
+## 6. Limitations
 
-- **학습 데이터**: AlpaSim NuRec 렌더 장면 1,094개(DAgger · GT 따라가기 주행 기록과, 어려운 순간을 사람 경로 ± 오프셋 자세에서 새로 렌더한 것)입니다. 다른 차는 기록대로 움직이는 차들입니다.
-- **하모나이저**: H3 홀드아웃은 하모나이저를 끈 렌더만 있습니다. 하모나이저를 켠 렌더는 학습에 1,517개 표본(장면의 절반)만 들어 있어서, 켠 장면의 정확도는 따로 확인했습니다(4장).
-- **칸마다 가장 가까운 차 1대**만 냅니다. 앞차의 앞차는 없습니다.
-- **먼 거리**: 40 m 넘으면 간격 오차가 커집니다(중앙 5 m 안팎). 먼 차는 "있다 / 없다" 위주로 쓰세요.
-- **정지선 거리와 보행자 거리**는 오차가 큽니다(4장). 참고용입니다.
-- **지도에서 만든 정답**: 차로 · 도로 끝 정답은 HD 지도에서 왔습니다. 지도가 장면마다 옆으로 어긋나 있어서 사람 주행 경로로 보정했지만, 6 %의 장면은 보정이 안 돼 학습에서 뺐습니다.
-  - **정정 (10-27 00:3x)**: 칠해진 차선을 영상에서 직접 재 보니(차선 검출기 CLRerNet, 사람 주행 1,179장면), 사람은 장면마다 칠해진 차로 중심에서 중앙 0.19 m, 14 % 장면은 0.5 m 넘게 한쪽으로 붙어 달렸습니다. 원래 지도는 칠해진 선과 장면 평균으로 중앙 0.07 m(90 % 0.31 m) 차이밖에 안 났습니다. 즉 '지도 어긋남'이라고 본 것의 대부분은 사람이 실제로 한쪽에 붙어 달린 것이었고, 보정이 그것을 지웠습니다. 그래서 `lane_offset`은 '사람이 평소 달린 줄'에서 벗어난 정도로 읽어야 합니다. 칠해진 선 기준의 값(선까지 거리, 차로 중심 기준 위치)은 차선 출력을 넣은 다음 판에서 따로 드립니다(D382).
-- **칠해진 차선 (v1.2 · v1.3)**: 앞 넓은 카메라만 봅니다(뒤 · 옆 선 없음). 교차로, 선 없는 길, 밤 · 안개에서는 `seen`이 낮습니다. 땅이 평평하다고 보고 거리를 쟀으므로 언덕에서는 20 m 앞 값이 덜 정확합니다. 정답은 차선 검출기가 만든 값이라, 검출기가 틀린 곳(약 3 %에서 한 칸 바깥 선)은 그대로 배웠을 수 있습니다.
-- **시작 직후**: 주행 시작 후 2.4 s 동안은 `predict()`가 `None`입니다.
-- **망원 카메라**가 빠지면 앞차 간격 정확도가 크게 떨어집니다.
+- **Training data**: 1,094 AlpaSim NuRec rendered scenes (DAgger · GT-following drive logs, plus hard moments re-rendered from poses offset ± from the human path). Other vehicles move as recorded.
+- **Harmonizer**: the H3 holdout has only harmonizer-off renders. Harmonizer-on renders make up only 1,517 samples (half of the scenes) in training, so accuracy on harmonizer-on scenes was checked separately (Section 4).
+- Outputs only **the 1 nearest vehicle per slot**. No vehicle ahead of the lead vehicle.
+- **Long range**: beyond 40 m, gap error grows (median around 5 m). For distant vehicles, rely mainly on "present / absent".
+- **Stop-line distance and pedestrian distance** have large errors (Section 4). For reference only.
+- **Labels built from the map**: lane · road-edge labels come from the HD map. The map is laterally misaligned in each scene, so it was corrected with the human drive path, but 6 % of scenes could not be corrected and were left out of training.
+  - **Correction (10-27 00:3x)**: measuring the painted lane lines directly from the images (lane detector CLRerNet, 1,179 human-driven scenes) showed that, per scene, humans drove off the painted lane center by a median of 0.19 m, and in 14 % of scenes more than 0.5 m to one side. The original map differed from the painted lines by only a median of 0.07 m (90 %: 0.31 m) as a per-scene average. So most of what was taken as 'map misalignment' was humans actually driving to one side, and the correction erased it. Therefore `lane_offset` should be read as the offset from 'the line the human usually drove'. Values relative to the painted lines (distance to the line, position relative to the lane center) are provided separately in the next version, which adds lane-line outputs (D382).
+- **Painted lane lines (v1.2 · v1.3)**: uses only the front wide camera (no rear · side lines). `seen` is low at intersections, on roads without lines, and at night · in fog. Distances assume flat ground, so the 20 m-ahead values are less accurate on hills. Labels come from a lane detector, so places where the detector was wrong (the line one lane further out, in about 3 %) may have been learned as is.
+- **Right after start**: `predict()` returns `None` for the first 2.4 s after the drive starts.
+- If the **telephoto camera** is missing, lead-vehicle gap accuracy drops sharply.
 
-## 6.5 판단 시점마다의 비전 출력 표 (가드 오프라인 검증용, 10-27 추가)
+## 6.5 Vision output table per decision point (for offline guard validation, added 10-27)
 
-가드 규칙을 바꿀 때마다 폐루프를 돌리지 않고, 기록된 주행을 정확히 재생(D256)하며 걸러 볼 수 있게 한 표입니다.
+A table that lets you filter through recorded drives with exact replay (D256), instead of running closed loop every time a guard rule changes.
 
-- **만든 방법:** VAIL-plus(G1 225 hyb gv5e + fv2c) 주행 기록(rollout.asl)을 기록 순서대로 다시 읽습니다. 카메라 JPEG를 드라이버가 받은 대로 모듈에 넣고, `driver_request`마다 `predict()`를 부른 결과를 한 줄로 남깁니다(`code/vm_table.py`). 자차 속도는 기록의 dynamic state 속도입니다.
-- **열:**
-  - 키: `run`, `scene`, `session`, `tick`(0부터 세는 driver_request 순번), `t_now_us`(그 요청의 time_now_us), `vis_t_us`(쓴 가장 새 사진 시각), `ego_speed_in`.
-  - 출력: 2장의 모든 값을 평평하게 편 것입니다. 예: `F0_gap`, `F0_gap_b`, `F0_closing`, `R0_ttc`, `ego_lane_offset`, `stop_dist`, `vru_present`. 차선판이면 `ln_left_lat` 같은 열이 더해집니다. v1.4에는 `pl_present`, `pl_gap`, `pl_map_lead_in_lane` 같은 painted_lead 열도 있습니다.
-  - 주행 시작 2.4 s 안쪽 판단은 출력이 비어 있습니다(NaN). 출력이 있는 판단은 96 %입니다.
-  - `is_rerun`: 같은 장면이 원래 런과 재실행(`_rerun`, `_fill`)에 둘 다 있으면 **재실행이 채점에 쓰인 주행**입니다(원래 런은 인프라 오류로 끊긴 것).
-- **정확한 재생과 맞추기**: 기록의 `driver_request` 순서와 `tick`이 같습니다. 가드 재생에서 같은 세션의 같은 tick 줄을 쓰면 드라이버가 그 순간 받았을 비전 출력입니다.
-- **파일** (`tables/`, 이름에 모델 판 표시):
+- **How it was built:** VAIL-plus (G1 225 hyb gv5e + fv2c) drive logs (rollout.asl) are re-read in log order. Camera JPEGs are fed to the module as the driver received them, and the result of calling `predict()` at each `driver_request` is written as one row (`code/vm_table.py`). Ego speed is the dynamic-state speed from the log.
+- **Columns:**
+  - Keys: `run`, `scene`, `session`, `tick` (driver_request index counting from 0), `t_now_us` (that request's time_now_us), `vis_t_us` (timestamp of the newest image used), `ego_speed_in`.
+  - Outputs: all values from Section 2, flattened. E.g. `F0_gap`, `F0_gap_b`, `F0_closing`, `R0_ttc`, `ego_lane_offset`, `stop_dist`, `vru_present`. Lane-line versions add columns such as `ln_left_lat`. v1.4 also has painted_lead columns such as `pl_present`, `pl_gap`, `pl_map_lead_in_lane`.
+  - Decisions within 2.4 s of the drive start have empty outputs (NaN). 96 % of decisions have outputs.
+  - `is_rerun`: if the same scene appears in both the original run and a rerun (`_rerun`, `_fill`), **the rerun is the drive used for scoring** (the original run was cut off by an infrastructure error).
+- **Matching with exact replay**: `tick` equals the `driver_request` order in the log. In a guard replay, the row with the same session and tick is the vision output the driver would have received at that moment.
+- **Files** (`tables/`, model version in the name):
 
-  | 파일 | 기록 | 모델 | 줄 수 | 장면 |
+  | File | Logs | Model | Rows | Scenes |
   |---|---|---|---|---|
-  | `vailplus_441L_v1.4.parquet` | 441 중 이 서버에서 돈 주행(+ 재실행) | **v1.4 (권장)** | 40,203 | 221 |
-  | `vailplus_441R_v1.4.parquet` | 441 중 원격에서 돈 주행(+ 재실행) | **v1.4** | 39,904 | 220 |
-  | `vailplus_val182_v1.4.parquet` | 검증 182 | **v1.4** | 32,860 | 181 (1장면은 판단 기록 없음) |
-  | `vailplus_*_v1.3.parquet` | 위와 같음 | v1.3 | 같음 | 같음 (v1 열과 `ln_*` 열은 v1.4와 같고 `pl_*`(painted_lead) 열만 없음) |
-  | `vailplus_*_v1.2.parquet` | 위와 같음 | v1.2 | 같음 | 같음 (v1 열은 v1.3과 같고 `ln_*` 열만 다름) |
-  | `vailplus_441L_v1.1.parquet` | 441 이 서버 절반 | v1.1 | 38,941 | 216 (이전 임시본, 차선 열 없음. v1 열은 v1.2와 같습니다) |
+  | `vailplus_441L_v1.4.parquet` | Drives of the 441 that ran on this server (+ reruns) | **v1.4 (recommended)** | 40,203 | 221 |
+  | `vailplus_441R_v1.4.parquet` | Drives of the 441 that ran remotely (+ reruns) | **v1.4** | 39,904 | 220 |
+  | `vailplus_val182_v1.4.parquet` | Validation 182 | **v1.4** | 32,860 | 181 (1 scene has no decision log) |
+  | `vailplus_*_v1.3.parquet` | Same as above | v1.3 | Same | Same (v1 columns and `ln_*` columns match v1.4; only the `pl_*` (painted_lead) columns are missing) |
+  | `vailplus_*_v1.2.parquet` | Same as above | v1.2 | Same | Same (v1 columns match v1.3; only the `ln_*` columns differ) |
+  | `vailplus_441L_v1.1.parquet` | 441, this server's half | v1.1 | 38,941 | 216 (earlier interim version, no lane-line columns. v1 columns match v1.2) |
 
-## 7. 학습 방법 · 재현
+## 7. Training method · reproduction
 
-| 단계 | 코드 (`training/`) | 결과 |
+| Step | Code (`training/`) | Output |
 |---|---|---|
-| 프레임 · 궤적 추출 (DAgger 3,322 + GT 따라가기 1,683주행) | `dg6_extract.py`(원본: `<SFT_ROOT>/analysis/perc/`) | `<SFT_ROOT>/vf_frames/dg6` |
-| 어려운 순간 새 렌더 (NRE, 하모나이저는 장면 값) | `a2_*.py` (같은 폴더) | `<SFT_ROOT>/vf_frames/dg6r` |
-| 차로 기준 정답 (지도 + 사람 경로 보정) | `lane_labels.py` | `<묶음>/lane_labels2.parquet` |
-| 색인 · 가중치 · 나눔 (H3 200장면 · b2hold 홀드아웃) | `vm_index.py --labels lane_labels2.parquet --out <SFT_ROOT>/vf_frames/vm2` | `vf_frames/vm2` |
-| 학습 (GPU 4장, torchrun) | `vm_train.py --index vm2 --ft-blocks 9 --bs 6 --epochs 10 --l1-mean 1 --ego-weight` (v1.1; v1은 `--ft-blocks 6 --bs 8`) | 체크포인트 |
-| 예측 · 보정 · 지표 · 표 | `vm_eval.py`, `vm_calib.py`, `vm_metrics.py`, `vm_export.py`, `vm_ops.py` | `reports/`, `data/` |
+| Frame · trajectory extraction (DAgger 3,322 + GT-following 1,683 drives) | `dg6_extract.py` (original: `<SFT_ROOT>/analysis/perc/`) | `<SFT_ROOT>/vf_frames/dg6` |
+| New renders of hard moments (NRE, harmonizer set to the scene's value) | `a2_*.py` (same folder) | `<SFT_ROOT>/vf_frames/dg6r` |
+| Lane-based labels (map + human-path correction) | `lane_labels.py` | `<bundle>/lane_labels2.parquet` |
+| Index · weights · split (H3 200 scenes · b2hold holdout) | `vm_index.py --labels lane_labels2.parquet --out <SFT_ROOT>/vf_frames/vm2` | `vf_frames/vm2` |
+| Training (4 GPUs, torchrun) | `vm_train.py --index vm2 --ft-blocks 9 --bs 6 --epochs 10 --l1-mean 1 --ego-weight` (v1.1; for v1, `--ft-blocks 6 --bs 8`) | Checkpoints |
+| Prediction · calibration · metrics · tables | `vm_eval.py`, `vm_calib.py`, `vm_metrics.py`, `vm_export.py`, `vm_ops.py` | `reports/`, `data/` |
 
-| v1.2 차선 정답: 앞 넓은 카메라를 평평한 가상 핀홀 화면으로 펴고 CLRerNet(주) · UFLDv2(확인)로 선을 찾아 땅 위 거리로 바꿈 (학습 끝 시각 22.5만 개) | `training/lanet/` (`lane_pseudo.py` → `lane_fields.py` → `build_vm3.py`) | `vf_frames/lanet/full`, `vf_frames/vm3` |
-| v1.2 학습: v1.1을 고정하고 차선 질의 1개 + 2층 디코더만 학습 (4 epoch × 40k clip, lr 3e-4, GPU 4장) | `vm_train.py --index vm3 --lane-sep --init <v1.1 ep5.pt> --ft-blocks 9` | `vm_runs/L0_F_lanesep` ep2 |
-| v1.3 학습: v1.2와 같되 하모나이저 켠 렌더 clip 무게 ×4 (GPU 3장) | 위 + `--harm-weight 4` | `vm_runs/L0h_F_lanesep_harm4` ep3 |
-| v1.4 정답: 선생님의 내 왼 · 오 선 + 기록된 차 궤적 → 20 m 안 칠해진 차로 앞차, F0가 그 안인지 | `training/lanet/pl_labels.py` → `build_vm4.py` | `vf_frames/vm4` |
-| v1.4 학습: v1.3을 고정하고 질의 1개 + 2층 디코더만 (4 epoch × 40k, lr 3e-4, GPU 4장) | `vm_train.py --index vm4 --lane-sep --pl-sep --init <v1.3>` | `vm_runs/PL_v13_plsep` ep0 |
+| v1.2 lane-line labels: unwarp the front wide camera into a flat virtual pinhole view, find lines with CLRerNet (primary) · UFLDv2 (check), and convert to distances on the ground (225k training clip-end timestamps) | `training/lanet/` (`lane_pseudo.py` → `lane_fields.py` → `build_vm3.py`) | `vf_frames/lanet/full`, `vf_frames/vm3` |
+| v1.2 training: freeze v1.1 and train only 1 lane query + a 2-layer decoder (4 epochs × 40k clips, lr 3e-4, 4 GPUs) | `vm_train.py --index vm3 --lane-sep --init <v1.1 ep5.pt> --ft-blocks 9` | `vm_runs/L0_F_lanesep` ep2 |
+| v1.3 training: same as v1.2, but harmonizer-on render clips weighted ×4 (3 GPUs) | Above + `--harm-weight 4` | `vm_runs/L0h_F_lanesep_harm4` ep3 |
+| v1.4 labels: the teacher's left · right lines of the ego's lane + recorded vehicle trajectories → lead vehicle in the painted lane within 20 m, and whether F0 is inside it | `training/lanet/pl_labels.py` → `build_vm4.py` | `vf_frames/vm4` |
+| v1.4 training: freeze v1.3 and train only 1 query + a 2-layer decoder (4 epochs × 40k, lr 3e-4, 4 GPUs) | `vm_train.py --index vm4 --lane-sep --pl-sep --init <v1.3>` | `vm_runs/PL_v13_plsep` ep0 |
 
-v1.2를 고른 과정: v1.1과 함께 미세조정한 L안은 차선은 조금 더 정확했으나(0.123 m) 기존 출력의 앞차 간격 평균 오차가 늘어 미리 정한 규칙에서 떨어졌습니다. 그래서 기존 출력을 그대로 두는 L0안을 택했습니다(D386).
+How v1.2 was chosen: variant L, fine-tuned together with v1.1, was slightly more accurate on lane lines (0.123 m), but the mean lead-gap error of the existing outputs increased, so it failed the pre-set rule. So variant L0, which leaves the existing outputs unchanged, was chosen (D386).
 
-결정 기록: `<HOME>/jm/SFT/DECISIONS.md` D376 · D378 · D380 · D382 · D385 · D386 · D387.
+Decision log: `<HOME>/jm/SFT/DECISIONS.md` D376 · D378 · D380 · D382 · D385 · D386 · D387.

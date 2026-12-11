@@ -5,7 +5,7 @@ gate driver does it (METHOD A "packed", the same packed_step as ~/gate_bench_rem
 tokens in one batch-1 sequence over the shared VLM prefix, block-diagonal mask, normal cache update + crop; candidate order
 [DEFAULT] + the rest, the default 1|1 block's step-0 / step-5 velocities are the branch features) -> plans, errors vs the human
 (err/lon/lat at 0.5-5 s), branch velocities, ego history, CoC text / ppl / nav, the gate feature dict (gate_features.features);
-the VLM hidden vectors at the last prompt token (CoC 직전) and the last forced-CoC token (CoC 직후), last decoder layer, taken by a
+the VLM hidden vectors at the last prompt token (right before CoC) and the last forced-CoC token (right after CoC), last decoder layer, taken by a
 forward hook on that layer (last position only; no output_hidden_states), stored fp16;
 with --seed2: the same at a second noise (suffix _s<seed2>; 10-23 13:1x all states: cross-noise CV,
 noise augmentation, noise-averaged targets); the human future (future_xyz / future_rot) is saved for offline k re-timing labels.
@@ -154,7 +154,7 @@ def main() -> int:
             if args.seed2 is not None: plans2, vc02, vp02, vc52, vp52 = sample(model, ctx, args.seed2, tt, W, args.noise_scale)
         grab.clear()
         # hidden: the VLM calls of prepare_forced_coc (smoke 10-23 13:1x: [prompt + forced CoC = 3101-3105 tokens, prompt only = 3090]),
-        # last position each; CoC 직후 = the LONGEST call (ends at traj_future_start), CoC 직전 = the prompt-only call
+        # last position each; right after CoC = the LONGEST call (ends at traj_future_start), right before CoC = the prompt-only call
         lens = [c[1] for c in calls]
         h_coc = calls[int(np.argmax(lens))][0] if calls else np.zeros(1, np.float16)
         h_prompt = calls[int(np.argmin([abs(L - mi["tokenized_data"]["input_ids"].shape[1]) for L in lens]))][0] if calls else np.zeros(1, np.float16)

@@ -73,7 +73,7 @@ def drive(args):
             hh = lambda st_: float(np.arctan2(*u[int(np.clip(np.searchsorted(s, st_) - 1, 0, len(u) - 1))][::-1]))
             dec_info["lat_move_human"] = roff(hp(sb), hh(sb)) - roff(hp(st0), hh(st0))
             # the stored route ahead of the car: heading change over 30 m (deg) and the largest sideways step within 40 m (the guard's
-            # shape_ahead); route-relative movement is only a person's movement where the route itself has no step (D327 "계단")
+            # shape_ahead); route-relative movement is only a person's movement where the route itself has no step (D327 "step")
             scr, _, _ = g._project(route, car.xy, car.yaw_rad); dec_info["route_turn"], dec_info["route_step"] = route.shape_ahead(scr)
         cands = {"q3": (base, {})}
         for typ in TYPES:

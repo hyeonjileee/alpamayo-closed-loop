@@ -669,7 +669,7 @@ image_path	bytes	sha256	kind	source	repo_sha256_if_changed
 /app/jm_sft/dinov3_repo/dinov3/utils/dtype.py	1070	0c53f5cc155ea7e9899bc611493193fef9b985f23cb7d990401e22c363ac4419	fetch	facebookresearch/dinov3 (GitHub, DINOv3 License)	
 /app/jm_sft/dinov3_repo/dinov3/utils/utils.py	3898	d6fe7fe621b2ae3db89e3af588fbee0c78afe2130f4548dff87c94cbd734fe40	fetch	facebookresearch/dinov3 (GitHub, DINOv3 License)	
 /app/jm_sft/entrypoint.py	3827	9b934fbfe77b62114fb958fe0052487ff1598d505a2b05a373da1f36d3be7171	code	src/vail_alpasim/driver/entry/v2/entrypoint.py	
-/app/jm_sft/entrypoint_vf.py	67708	636f9a7a008d0c50c979c1498fd7c2cfdb252176ee373cf472e0757319b6cef3	code	src/vail_alpasim/driver/entry/v2/entrypoint_vf.py	ceef243fc7a04ab561f851b64d755fce0d6499d76e158e715be6b462688479d4
+/app/jm_sft/entrypoint_vf.py	67708	636f9a7a008d0c50c979c1498fd7c2cfdb252176ee373cf472e0757319b6cef3	code	src/vail_alpasim/driver/entry/v2/entrypoint_vf.py	2d74851727b91f7f46d5a2430fe233498aeb208b22e6b206da9701a3eeac2900
 /app/jm_sft/gate_features.py	5687	135f737c55e5ba25074cbcaa7df184a0969dcab80168c959f47fd73b49d98dc4	code	src/vail_alpasim/driver/value_fn/gate_features.py	
 /app/jm_sft/geo_cands.py	4942	61fbd2cff348be07816435a0a780497a70b4680f767767f2c0463be430930c68	code	src/vail_alpasim/driver/value_fn/geo_cands.py	
 /app/jm_sft/heads/front.pt	611053	2faf7d47cb9a6c8075d1a8487519fdef0107004d78e020868f026b87ad4c365e	weight	release:small_weights.tar.gz	

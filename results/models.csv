@@ -2,5 +2,10 @@ model,order,label,description,scenes,missing
 baseline,0,Baseline,"Alpamayo 1.5 10B as released (BF16, new plan every 0.1 s tick)",441,0
 v1,1,V1,INT8 weight-only (252 LLM linear layers) + action cache (replan every 3.2 s) + CoC-CFG,441,0
 replan_1.6s,2,+ Replan 1.6 s,V1 with a new plan every 1.6 s (16 ticks),441,0
+sft,3,+ SFT,Weakness & Keep SFT (action-expert LoRA),441,0
+vail,4,+ LoLa-DAgger (lateral) = VAIL,LoLa-DAgger lateral round (P4b LoRA),441,0
+lola_lon,5,+ LoLa-DAgger (longitudinal),LoLa-DAgger longitudinal round (LON-D50 LoRA),441,0
+safety_harness,6,+ Safety Harness,LON-D50 + hybrid route text + route guard v4,441,0
+hil_dagger,7,+ HIL-DAgger,HIL-DAgger G1 LoRA (step 225) + hybrid route text + route guard v4,441,0
 vail_plus,8,VAIL+,HIL-DAgger + route guard v5e + speed layer fv2c,441,0
 vail_pp,9,V2 = VAIL++ (+ harness refinement),"VAIL+ + route guard v6, Safety Vision (escape, edge barrier), VRAM options; the submitted V2",441,0

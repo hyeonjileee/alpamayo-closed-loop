@@ -59,8 +59,8 @@ def render_markdown(payload: dict[str, Any]) -> str:
         "## Primary paired comparison: Q4 minus Q3",
         "",
         (
-            "각 셀은 mean delta [95% stratified-bootstrap CI]이다. Reward는 양수, "
-            "ADE/FDE는 음수가 개선이다."
+            "Each cell is mean delta [95% stratified-bootstrap CI]. For reward a positive value, "
+            "for ADE/FDE a negative value is an improvement."
         ),
         "",
         "| scope | reward | ADE3 | ADE5 | FDE3 | FDE5 |",
@@ -99,10 +99,10 @@ def render_markdown(payload: dict[str, Any]) -> str:
             "## Interpretation boundary",
             "",
             (
-                "Eval358은 Q1/Q2/Q3에서 이미 반복 관측된 development set이다. "
-                "D4/Q4 frozen contract에는 Q3 aggregate를 읽기 전에 decay=0.4의 "
-                "기계적 다음 iteration으로 고정했다고 기록되어 있지만, 이 Q4 결과도 "
-                "untouched confirmatory test로 해석하면 안 된다."
+                "Eval358 is a development set already observed repeatedly in Q1/Q2/Q3. "
+                "The D4/Q4 frozen contract records that Q4 was fixed, before the Q3 aggregate was read, as the "
+                "mechanical next iteration with decay=0.4; even so, this Q4 result must not be "
+                "read as an untouched confirmatory test."
             ),
         ]
     )

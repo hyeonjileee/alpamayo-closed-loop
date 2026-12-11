@@ -78,8 +78,8 @@ def r3():
             a = ";".join(att)
             sts = status.get(s, [])
             infra = sts and all(x[0] == "fail" and ("AioRpcError" in x[1] or "out of memory" in x[1]) for x in sts)
-            note = ("모든 주행 시도가 인프라 오류(연결 시간 초과·GPU 메모리 부족)" if infra
-                    else "주행은 통과했으나 순간 표(lond_states)에 들어가지 않음") + " → 학습 행 없음"
+            note = ("every drive attempt hit an infrastructure error (connection timeout / out of GPU memory)" if infra
+                    else "the drive passed but is not in the state table (lond_states)") + " -> no training rows"
         coc = glob.glob(f"{D}/dagger/coc/lond/b*/{u}.npz") if u else []
         rows.append(dict(scene_id=s, heldout_val=zlib.crc32(s.encode()) % 10 == 0,
                          n_recovery_train=int(rec.get(s, 0)), n_recovery_val=int(vrc.get(s, 0)),

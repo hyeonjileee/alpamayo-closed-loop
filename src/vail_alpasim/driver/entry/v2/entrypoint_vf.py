@@ -653,7 +653,7 @@ def main() -> None:
                     grab = holder.get("grab") or []; lens = [g[1] for g in grab]
                     h_coc = grab[int(np.argmax(lens))][0] if grab else np.zeros(4096)
                     h_prompt = grab[int(np.argmin([abs(L - holder.get("n_prompt", 0)) for L in lens]))][0] if grab else np.zeros(4096)
-                    if OPT_SHARED and len(grab) == 2:     # (6): calls = [prompt pass, CoC-suffix pass]; CoC 직후 = the suffix pass's last position
+                    if OPT_SHARED and len(grab) == 2:     # (6): calls = [prompt pass, CoC-suffix pass]; right after CoC = the suffix pass's last position
                         h_prompt, h_coc = grab[0][0], grab[1][0]
                     t_r = time.perf_counter()
                     if not vf.rear_used or OPT_NO_REAR:            # 10-25 09:3x: a model with the rear grid replaced by the heads (--drop rear) projects it to 0

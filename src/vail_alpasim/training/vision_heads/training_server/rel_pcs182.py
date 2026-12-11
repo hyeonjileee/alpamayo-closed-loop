@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Relative PCS on val182 for the value-function runs (judge_val182 prints nan because the published
 references have no val182 rollouts). Same method as leaderboard_623.py's 182 block: evaluate.py (zoib) on the scenes valid in every
-run, only our runs fitted, scale anchored on WK@최종 and P4b at their 441 PCS from the 441+182 board (read: "on the 441 scale if WK and
+run, only our runs fitted, scale anchored on WK@final and P4b at their 441 PCS from the 441+182 board (read: "on the 441 scale if WK and
 P4b keep their 441 PCS"). The board's 12 val182 runs + the VF runs below that exist. Writes <SFT_ROOT>/pipeline/judge/val182_relpcs.md.
     python -I rel_pcs182.py [--extra NAME=BASE ...]      (BASE relative to <SFT_ROOT>, its _rerun added when present)"""
 import argparse, csv, sys
@@ -12,8 +12,8 @@ import pcs441 as pc  # noqa: E402
 
 S = Path("<SFT_ROOT>")
 EXTRA = {"vf0": ["cl_val182_vf0"], "vf0d25": ["remote_runs/vf0d25_val182"], "vfg1 (λ)": ["remote_runs/vfg1_val182"],
-         "vfg1p (파레토)": ["remote_runs/vfg1p_val182"], "w 0.25 고정": ["remote_runs/w025_val182"], "w 0.5 고정": ["remote_runs/w05_val182"],
-         "CFG 없음 (w 1)": ["remote_runs/ns10_val182"]}
+         "vfg1p (Pareto)": ["remote_runs/vfg1p_val182"], "w 0.25 fixed": ["remote_runs/w025_val182"], "w 0.5 fixed": ["remote_runs/w05_val182"],
+         "no CFG (w 1)": ["remote_runs/ns10_val182"]}
 OUT = S / "pipeline/judge/val182_relpcs"
 
 
@@ -40,7 +40,7 @@ def main():
     pcs_of = {n: (p[n][0] if n in p else anchor[n]) for n in roots}
     rows = sorted(roots, key=lambda n: -pcs_of[n])
     L = [f"# val182 relative PCS ({len(common)} scenes valid in all {len(roots)} runs)", "",
-         f"- evaluate.py (zoib) on our runs only; scale anchored on WK@최종 = {anchor['WK@최종']:.0f} and P4b = {anchor['P4b']:.0f} (their 441 PCS on the "
+         f"- evaluate.py (zoib) on our runs only; scale anchored on WK@final = {anchor['WK@final']:.0f} and P4b = {anchor['P4b']:.0f} (their 441 PCS on the "
          "441+182 board), as the board's 182 block. WK / P4b rows are fixed by construction. Not comparable with the PAI board.", "",
          "| run | PCS ± std (rank range) | mean score | passes | partial passes | fails | lateral | offroad | at-fault coll. | at-fault incidents | km / incident | front-collision end | rear-end end |",
          "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]

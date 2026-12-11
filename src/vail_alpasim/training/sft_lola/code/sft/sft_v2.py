@@ -72,7 +72,7 @@ def eta_row(text: str) -> None:
     with open(P / "eta_md.lock", "w") as lk:
         fcntl.flock(lk, fcntl.LOCK_EX)
         e = SFT / "ETA.md"
-        s = e.read_text().rstrip("\n") + f"\n| {time.strftime('%m-%d %H:%M')} | (자동) {text.replace('|', '/')} |\n"
+        s = e.read_text().rstrip("\n") + f"\n| {time.strftime('%m-%d %H:%M')} | (auto) {text.replace('|', '/')} |\n"
         tmp = e.with_suffix(".v2.tmp")
         tmp.write_text(s)
         tmp.replace(e)
@@ -195,7 +195,7 @@ def stage_t(arms: dict) -> None:
             if cid:
                 procs[(k, "train")] = ("train", a["gpus"], subprocess.Popen(["docker", "wait", cid], stdout=open(P / f"v2_train_{k}.log", "a"),
                                                                            stderr=subprocess.STDOUT))
-                say(f"V2 {k} 학습 이어받음 (GPU {a['gpus']})")
+                say(f"V2 {k} training resumed (GPU {a['gpus']})")
             else:
                 waiting[k] = 0
     ref = REF.get("name")
@@ -211,7 +211,7 @@ def stage_t(arms: dict) -> None:
                 del waiting[k]
                 procs[(k, "train")] = ("train", g, subprocess.Popen(train(k, arms[k]), stdout=open(P / f"v2_train_{k}.log", "a"),
                                                                    stderr=subprocess.STDOUT))
-                say(f"V2 {k} 학습 시작 (GPU {g}): {arms[k].get('note', '')}")
+                say(f"V2 {k} training started (GPU {g}): {arms[k].get('note', '')}")
         if ref_wait is not None:
             g = [int(x) for x in REF["slot"].split(":")]
             ref_wait = ref_wait + 1 if all(mem.get(x, 0) < 1500 and x not in res for x in g) else 0
@@ -219,15 +219,15 @@ def stage_t(arms: dict) -> None:
                 ref_wait = None
                 subprocess.Popen([PY, "-c", f"import sft_v2 as v; from pathlib import Path; v.closedloop({ref!r}, Path({str(SFT / 'scenes/val182.txt')!r}), "
                                   f"Path({str(ref_out)!r}), {REF['slot']!r}, {REF['port']}, None, None)"], cwd=CODE, stdout=open(LOG, "a"), stderr=subprocess.STDOUT)
-                say(f"V2 기준 {ref} 검증 실제 주행 시작 (slot {REF['slot']})")
+                say(f"V2 reference {ref} validation closed-loop run started (slot {REF['slot']})")
         for key, (ph, gp, pr) in list(procs.items()):
             if pr.poll() is not None:
                 del procs[key]
                 if ph == "train":
-                    say(f"V2 {key[0]} 학습 끝 (exit {pr.returncode})")
+                    say(f"V2 {key[0]} training finished (exit {pr.returncode})")
                     if not ckpt(key[0], "final").exists():  # failed: evaluate the checkpoints it left, else T would wait forever
                         todo[key[0]] = [st for st in todo[key[0]] if st != "final" and ckpt(key[0], st).exists()]
-                        say(f"V2 {key[0]} 학습 실패: 최종 저장본 없음, 남은 평가 {todo[key[0]] or '없음'}")
+                        say(f"V2 {key[0]} training failed: no final checkpoint, remaining evaluations {todo[key[0]] or 'none'}")
                 else:
                     say(f"v2 {key[0]} {key[1]} on GPU {gp} exit {pr.returncode}")
         # checkpoint evaluations run on any GPU free for three checks in a row (the arms' start rule), not only the
@@ -292,7 +292,7 @@ def stage_s(arms: dict) -> None:
     finalists = ranked[:2] if len(ranked) >= 2 else ranked + ["pilotd"]
     (P / "v2_pick.json").write_text(json.dumps({"rows": rows, "passed_guard": list(ok), "best_per_arm": best_per_arm, "finalists": finalists,
                                                   "rule": __doc__.split("Pick rule")[1].split("nohup")[0].strip()}, indent=1, ensure_ascii=False))
-    say(f"V2 오픈루프 판정: 규칙 통과 {list(ok) or '없음'}, 칸별 최선 {best_per_arm}, 결선 {finalists}")
+    say(f"V2 open-loop decision: passed the rules {list(ok) or 'none'}, best per arm {best_per_arm}, finalists {finalists}")
     mark("S", finalists=finalists)
 
 
@@ -390,7 +390,7 @@ def stage_v() -> None:
                                        f"Path({str(run_dir[name])!r}), {slots!r}, {port}, None, {rslots!r})"], cwd=CODE,
                                       stdout=open(LOG, "a"), stderr=subprocess.STDOUT))
         time.sleep(60)
-    say(f"V2 검증 실제 주행 시작: {fin}")
+    say(f"V2 validation closed-loop runs started: {fin}")
     for pr in procs:
         pr.wait()
     ref = REF.get("name")
@@ -425,23 +425,23 @@ def stage_v() -> None:
     summ["tied_with_top"] = tied
     summ["winner"] = win
     (P / "v2_closedloop_val.json").write_text(json.dumps(summ, indent=1, ensure_ascii=False))
-    say(f"V2 검증 실제 주행 판정: {json.dumps(summ, ensure_ascii=False)}")
+    say(f"V2 validation closed-loop decision: {json.dumps(summ, ensure_ascii=False)}")
     mark("V", winner=win)
 
 
 def stage_f() -> None:
     win = state()["V"]["winner"]
     if win.startswith("v1step"):
-        say(f"V2 441 생략: 승자 {win}은 이미 441 결과가 있다 (SFT441_REPORT.md C절)")
+        say(f"V2 441 skipped: winner {win} already has a 441 result (SFT441_REPORT.md section C)")
         mark("F", winner=win, skipped=True)
         return
     out = D / f"eval441_sft_{tag_of(win)}"
     build(win)
     closedloop(win, SFT / "scenes/eval441.txt", out, "0:0,1:1,2:2,3:3", 44000, D / "eval441_sft_v1_meta/eval441_scenes.csv", "1:0,3:2")
     subprocess.run([PY, "-c", f"import report_sft441 as r, sys; from pathlib import Path; "
-                    f"b, s = r.section_h([Path('{out}'), Path('{out}_rerun')], 'D. SFT v2 승자 {win} 441', ref=r.SFT_ROOTS, label='SFT v2 {win} 441 자동 보고(D)'); "
+                    f"b, s = r.section_h([Path('{out}'), Path('{out}_rerun')], 'D. SFT v2 winner {win} 441', ref=r.SFT_ROOTS, label='SFT v2 {win} 441 auto report (D)'); "
                     f"r.write_section('D', b); r.eta_row(s); print(b)"], cwd=CODE, stdout=open(LOG, "a"), stderr=subprocess.STDOUT)
-    say(f"V2 441 끝 ({win}): SFT441_REPORT.md D절")
+    say(f"V2 441 finished ({win}): SFT441_REPORT.md section D")
     mark("F", winner=win)
 
 
@@ -455,7 +455,7 @@ def main() -> int:
     for name, fn in (("T", lambda: stage_t(arms)), ("S", lambda: stage_s(arms)), ("V", stage_v), ("F", stage_f)):
         if state().get(name, {}).get("status") != "done":
             fn()
-    say("V2 끝")
+    say("V2 done")
     return 0
 
 

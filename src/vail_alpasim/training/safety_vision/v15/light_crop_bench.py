@@ -2,7 +2,7 @@
 """Driver-like cost of the light_crop.py classifier (LIGHT_CROP_RULES.md): raw 1920x1080 tele / wide JPEGs from a rollout.asl -> decode +
 PIL bilinear resize to 512x288 + top-60 % crop (CPU), then one forward on the GPU (bf16 autocast, batch 1). Reports the whole-process
 GPU memory over a bare CUDA context (nvidia-smi), the model's parameter memory, the GPU forward time and the CPU preprocessing time
-(median / p90 of 60 calls after 10 warm-up). Driver limits: 16,384 MiB (v6+1단계 max 16,186 MiB), inference time +<= 2 % of ~3.07 s.
+(median / p90 of 60 calls after 10 warm-up). Driver limits: 16,384 MiB (v6 + step 1 max 16,186 MiB), inference time +<= 2 % of ~3.07 s.
     CUDA_VISIBLE_DEVICES=g python light_crop_bench.py --ckpt DIR/best.pt --asl rollout.asl"""
 import argparse, io, os, subprocess, sys, time
 import numpy as np, torch

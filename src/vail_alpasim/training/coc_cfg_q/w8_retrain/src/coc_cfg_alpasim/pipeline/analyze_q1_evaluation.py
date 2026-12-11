@@ -336,7 +336,7 @@ def main() -> None:
     lines = [
         "# Command-conditioned NuRec Q1 Eval358",
         "",
-        "`prompt_only_w0`는 route command는 prompt에 유지하면서 forced-CoC velocity 기여만 0으로 만든 조건이다.",
+        "`prompt_only_w0` keeps the route command in the prompt and sets only the forced-CoC velocity contribution to 0.",
         "",
         "## Overall micro mean",
         "",

@@ -6,7 +6,7 @@ A row is a selected state (states.py) that has
   - the CoC the driver generated at that tick (coc_from_rollout.py) -> inference ticks only, unless --coc-extra
     names a folder with generated CoC for grid ticks (gen_coc in a new folder, DAGGER.md 7)
   - a pack holding its frames (pack.py)
-Weights (DAGGER.md 8 "DAgger 안", D80; same multipliers as evidence/aggrevate/combine.py):
+Weights (DAGGER.md 8 "DAgger plan", D80; same multipliers as evidence/aggrevate/combine.py):
   band shares   A 20 . B 20 . C 20 . D 30 . E 10 %  (bands missing from the data: their share is spread over the rest)
   inside a band (2 if the excursion ended in a failure and >= 1 s was left, else 1)
                 x 1.5 if moving outward >= 0.2 m/s  x 1.5 if the human was at >= 54 km/h
