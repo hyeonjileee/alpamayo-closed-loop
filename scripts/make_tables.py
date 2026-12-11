@@ -50,7 +50,12 @@ def stats(rows: dict) -> dict:
     passed = sum(r["passed"] == "True" for r in vals)
     c = Counter(r["failure_type"] for r in vals if r["passed"] != "True")
     return {"n": n, "passed": passed, "failed": n - passed, "mean": sum(float(r["score"]) for r in vals) / n,
-            **{f: c.get(f, 0) for f in FAILS}}
+            "progress": mean_progress(vals), **{f: c.get(f, 0) for f in FAILS}}
+
+
+def mean_progress(vals: list) -> float:
+    p = [float(r["progress"]) for r in vals if r["progress"] != ""]  # score_run.py leaves it empty if not logged
+    return sum(p) / len(p) if p else float("nan")
 
 
 def md(header: list[str], rows: list[list]) -> str:
@@ -85,6 +90,8 @@ def table_a(per, rt, out) -> str:
         ["Mean scene score", f"{b['mean']:.4f}", f"{S['v1']['mean']:.4f}", f"{S['vail_pp']['mean']:.4f}",
          "> Baseline (3 decimals)", yes(round(S["v1"]["mean"], 3) > round(b["mean"], 3)),
          yes(round(S["vail_pp"]["mean"], 3) > round(b["mean"], 3))],
+        ["Mean progress", f"{b['progress']:.4f}", f"{S['v1']['progress']:.4f}", f"{S['vail_pp']['progress']:.4f}",
+         "diagnostic", "", ""],
     ]
     for f in FAILS:
         rows.append([f"{FAIL_LABEL[f]} scenes", b[f], S["v1"][f], S["vail_pp"][f], "diagnostic", "", ""])
@@ -102,6 +109,8 @@ def table_a(per, rt, out) -> str:
     notes = ["eval 441 = NVIDIA nurec_curated_val, one rollout per scene, scorer AlpaSim PR #215 (commit 1b024f0).",
              "Scene score = min(progress / 0.8, 1), 0 for a failed scene. A scene fails on a 4 m lateral deviation from the "
              "human path, off-road, or an at-fault (front or lateral) collision.",
+             "Mean progress = mean over the 441 scenes of the progress along the human path (a failed scene stops at the "
+             "failure).",
              "Peak VRAM, latency and wall clock are reported measurements (results/runtime.csv lists the source of each); "
              "they are not recomputed here."]
     return write(out, "table_a_main", "Table A. Baseline, V1, V2 and the pre-set criteria",

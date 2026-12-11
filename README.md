@@ -39,6 +39,7 @@ Re-running the simulation itself is `--full` (see [Reproduction](#reproduction))
 | Passed scenes | 271 | 305 | 407 | > Baseline | yes | yes |
 | Failed scenes | 170 | 136 | 34 | < Baseline | yes | yes |
 | Mean scene score | 0.5782 | 0.6523 | 0.9027 | > Baseline (3 decimals) | yes | yes |
+| Mean progress | 0.7684 | 0.8243 | 0.9243 | diagnostic |  |  |
 | 4 m deviation scenes | 104 | 66 | 21 | diagnostic |  |  |
 | Off-road scenes | 49 | 43 | 4 | diagnostic |  |  |
 | At-fault collision scenes | 17 | 27 | 9 | diagnostic |  |  |
@@ -51,6 +52,7 @@ Re-running the simulation itself is `--full` (see [Reproduction](#reproduction))
   - going off-road;
   - an at-fault (front or lateral) collision.
 - **Scene score** = min(progress / 0.8, 1) for a passed scene, and 0 for a failed one.
+- **Mean progress** = mean over the 441 scenes of the progress along the human path; a failed scene stops at the failure.
 - **Peak VRAM, latency and wall clock** are reported measurements, not recomputed here. `results/runtime.csv` gives the source of each.
 
 | Situation (scenes) | Baseline failed | V1 failed | V2 failed | V2: 4 m deviation | V2: off-road | V2: at-fault collision |
