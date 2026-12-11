@@ -1,0 +1,18 @@
+{
+  "params": {
+    "g_pos": 0.85,
+    "g_neg": 0.85,
+    "b_a": -0.15461574130731184,
+    "c_linear": 0.0,
+    "c_drag": 0.0,
+    "b_stop": 0.0,
+    "g_kappa": 1.125431373106691,
+    "b_kappa": 0.0
+  },
+  "v_stop_mps": 1.0,
+  "blend_min_mps": null,
+  "blend_width_mps": 1.0,
+  "enforce_no_reverse": true,
+  "stop_clamp_mps": 0.3,
+  "integration_dt": 0.1
+}

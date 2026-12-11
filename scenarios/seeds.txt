@@ -1,0 +1,8 @@
+# Seeds. Every evaluation uses the same values: one rollout per scene, nothing re-sampled.
+# CoC reasoning text, one generation per seed (src/vail_alpasim/driver/coc_cfg/jm_b858q3_runtime/model.py)
+GENERATION_SEEDS=42,123,1042,2042,3042
+# flow-matching action expert (same file)
+DIFFUSION_SEED=42
+# image environment variable (configs/v1.env, configs/v2.env); kept for the record, it does not change driving
+JM_A15_SEED=42
+# Simulator: other agents replay the recorded log; the AlpaSim wizard has no seed setting.

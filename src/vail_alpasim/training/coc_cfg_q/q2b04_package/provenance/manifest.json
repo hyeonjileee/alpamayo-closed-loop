@@ -1,0 +1,47 @@
+{
+  "release": "Q2B04",
+  "created_date": "2026-08-18",
+  "model": "nvidia/Alpamayo-1.5-10B",
+  "alpamayo_source_commit_used_by_original_run": "2eff7037e47afb96a578b3d1bca453a373cd781e",
+  "protocol": {
+    "validation_scenes": 478,
+    "train_scenes": 120,
+    "eval_scenes": 358,
+    "d1_rows": 16800,
+    "d2_rows": 16800,
+    "q_members": 4,
+    "q2_objective": "L_D2 + 0.4 * L_D1",
+    "deployment_selector": "argmax(mean_4_Q - 0.04 * abs(w - 1))"
+  },
+  "non_distributed_locked_inputs": {
+    "d1_replay_sha256": "1b5448e85d63d9182689fdef1ab84abf14f70bad7d2e5d860d97bc5dacef4268",
+    "d2_replay_sha256": "cf22f3235d7fef8029310e2d7b04d449cf797f80859d3c96da7d522e21719647",
+    "test_frame_manifest_sha256": "0620d80b3d513c73a14c87c56ed20d5dd93640d450046412a0316f4d93d186b5",
+    "q1_submission_tar_sha256": "74d20075f282a77a3665062427dfc30b1d1d95382f23ce7503bbeec8dde609ed",
+    "q2b04_submission_tar_sha256": "ce7bac3abc6aaf15643c782d22313075be01bf940f5557483d59a5059b2a1d72"
+  },
+  "files": [
+    {"path": "checkpoints/q1/seed0.pt", "sha256": "253ac79bd0241025e8c24c5c36cb73e11cfcff1f9141dc002f499409c549a053"},
+    {"path": "checkpoints/q1/seed1.pt", "sha256": "2278e767e1da52d5d4cbc449da811d1d0ecd917c458d7b16d1a7582327384c96"},
+    {"path": "checkpoints/q1/seed2.pt", "sha256": "11dfc677e024add0633d5068180fb4097af64d748f2d1af0ac83ece61908813f"},
+    {"path": "checkpoints/q1/seed3.pt", "sha256": "bee25975671843fe80719a03ff550c1059ffee8bd3ccc03e9fe0e364119c05e4"},
+    {"path": "checkpoints/q2b04/seed0.pt", "sha256": "350023e8f886b6e172513ad52aa583c473a0fb817fd66c58de35630c786c559b"},
+    {"path": "checkpoints/q2b04/seed1.pt", "sha256": "66dc55a314342202311bbc16d1f97d1010152967acb58572f3da7b1c2c3433dd"},
+    {"path": "checkpoints/q2b04/seed2.pt", "sha256": "561fca8ab695e86c21e063adba939c9f76f9ddb8dbdae251d2d304a86761222f"},
+    {"path": "checkpoints/q2b04/seed3.pt", "sha256": "9951addd79bc7541df234235a83a69c99e0a02951654e925e4431d766a6dacc6"},
+    {"path": "configs/q2b04.yaml", "sha256": "5301e00fedf3171e9352ff0980f8910110a45526a4f35d8ca2a6ae00ea2231e2"},
+    {"path": "configs/stop_clamp.json", "sha256": "93e295dae398f9e6d61af799bc6e418ec57eb52dd5239cbc70c7c449dba23644"},
+    {"path": "splits/train120.txt", "sha256": "485b33d5ea692b8dea64802605e4eaeb7ad8c4f46b63314e64401540bb7ee4f8"},
+    {"path": "splits/eval358.txt", "sha256": "8e3a6aa3ded61d4e4645c2ac121546cf81f30f5ac2b5b595f0be860a32a477e2"},
+    {"path": "results/q1argmax/official_score.json", "sha256": "6415802014d581f2ada6b8739a6e5f64952fc8b4718b661d77d200a216785f84"},
+    {"path": "results/q1argmax/eval358.json", "sha256": "387a51d874925556f6791052ff4b0c77a7117b4194119e8c43eba9dee6d3e8c8"},
+    {"path": "results/q1argmax/leaderboard.png", "sha256": "3305c3eed7f1452b5b898cd37db622bf9e25f916afbf9801792f3af7d2b7ae05"},
+    {"path": "results/q2b04/official_score.json", "sha256": "e5205b0bf0c9976beaf368b55a6cac86153548ed4e31ad59a6e3475da9f91e79"},
+    {"path": "results/q2b04/eval358.json", "sha256": "65c84ae649b0e3b60af3e419bc4cda59b77ecf6d8c852cac54659e52e66954f6"},
+    {"path": "results/q2b04/leaderboard.png", "sha256": "3d0d33a79a0cff4d7dbc29f46d80ad9099713a7d035b5d75425d889678837b28"},
+    {"path": "results/view_transform/final_result.json", "sha256": "16f03b378d7b16a91b610196ac9923bdf16fa81611461a5456af9caec2e677f2"},
+    {"path": "results/stop_clamp/development_result.json", "sha256": "1422dbbd3c5ab2ab730f5df64e73a61b1e40cc796ba11999b4115d4438a57533"},
+    {"path": "LICENSE", "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"},
+    {"path": "NOTICE", "sha256": "3e8aca02de4cdd5cd9d5e9b5a6966920723a35b462a92df5fcaa7d714e11345f"}
+  ]
+}

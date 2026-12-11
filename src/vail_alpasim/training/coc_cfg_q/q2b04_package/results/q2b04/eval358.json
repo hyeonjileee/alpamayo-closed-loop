@@ -1,0 +1,11 @@
+{
+  "split": "eval358",
+  "scenes": 358,
+  "training_objective": "L_D2 + 0.4 * L_D1",
+  "selector": "argmax(mean_4_Q - 0.04 * abs(w - 1))",
+  "raw": {"rfs": 8.043654469273744, "minADE_3s": 1.2373617318435752, "minADE_5s": 2.702354469273743},
+  "stop_clamp": {"rfs": 8.303211173184359, "minADE_3s": 1.1445449720670389, "minADE_5s": 2.515583519553072},
+  "decisions": 3580,
+  "nonbase_decisions": 102,
+  "changed_scenes": 53
+}

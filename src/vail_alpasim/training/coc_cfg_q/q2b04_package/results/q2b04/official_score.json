@@ -1,0 +1,23 @@
+{
+  "status": "OFFICIAL_WAYMO_TEST_RESULT",
+  "method_name": "VAILQ2B04",
+  "official_metrics": {
+    "Average Score": 8.078128,
+    "Construction Score": 8.339998,
+    "Intersection Score": 8.059934,
+    "Pedestrian Score": 8.117178,
+    "Cyclist Score": 7.8522696,
+    "Multi Lane Maneuver Score": 8.119363,
+    "Single Lane Maneuver Score": 8.408953,
+    "Cut In Score": 8.159197,
+    "Foreign Object Debris Score": 8.377606,
+    "Special Vehicle Score": 8.218143,
+    "Spotlight Score": 7.452374,
+    "Others Score": 7.7543902,
+    "ADE at 3 seconds": 1.1664115,
+    "ADE at 5 seconds": 2.595296
+  },
+  "submission_tar_sha256": "ce7bac3abc6aaf15643c782d22313075be01bf940f5557483d59a5059b2a1d72",
+  "leaderboard_evidence": "leaderboard.png",
+  "leaderboard_screenshot_sha256": "3d0d33a79a0cff4d7dbc29f46d80ad9099713a7d035b5d75425d889678837b28"
+}

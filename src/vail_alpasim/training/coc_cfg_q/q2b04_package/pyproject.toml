@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "q2b04"
+version = "1.0.0"
+description = "Q-guided CoC-CFG for Alpamayo 1.5 on Waymo End-to-End Driving"
+readme = "README.md"
+requires-python = "==3.12.*"
+license = {file = "LICENSE"}
+dependencies = [
+  "numpy>=1.26,<3",
+  "opencv-python-headless>=4.10",
+  "pillow>=10",
+  "pyyaml>=6",
+  "scipy>=1.14",
+  "torch==2.8.0",
+  "transformers==4.57.1",
+]
+
+[project.optional-dependencies]
+alpamayo = ["alpamayo1_5 @ git+https://github.com/NVlabs/alpamayo1.5.git"]
+waymo = ["tensorflow>=2.18,<2.22", "waymo-open-dataset-tf-2-12-0"]
+test = ["pytest>=8", "build>=1.2"]
+
+[project.scripts]
+q2b04 = "q2b04.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/q2b04"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"checkpoints" = "q2b04/_release/checkpoints"
+"configs" = "q2b04/_release/configs"
+"examples" = "q2b04/_release/examples"
+"provenance" = "q2b04/_release/provenance"
+"results" = "q2b04/_release/results"
+"splits" = "q2b04/_release/splits"
+"LICENSE" = "q2b04/_release/LICENSE"
+"NOTICE" = "q2b04/_release/NOTICE"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

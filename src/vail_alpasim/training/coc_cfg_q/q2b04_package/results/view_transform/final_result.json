@@ -1,0 +1,11 @@
+{
+  "output_resolution": [1920, 1080],
+  "source": "Waymo E2E camera frames",
+  "target": "Alpamayo PAI four-camera layout",
+  "valid_pixel_coverage_percent": {
+    "camera_cross_left_120fov": 78.45081018518518,
+    "camera_front_wide_120fov": 81.12654320987654,
+    "camera_cross_right_120fov": 79.16883680555556,
+    "camera_front_tele_30fov": 100.0
+  }
+}

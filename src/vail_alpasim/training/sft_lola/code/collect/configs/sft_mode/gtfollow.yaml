@@ -1,0 +1,9 @@
+# @package _global_
+# SFT collection: the ego follows the recorded GT for the whole rollout while the
+# driver is still called every tick (so every camera frame reaches the driver and
+# is written to the ASL). Driver output is replaced by GT during force-GT
+# (alpasim_runtime/events/policy.py), so any driver works; we use the CPU starter driver.
+runtime:
+  simulation_config:
+    force_gt_duration_us: 100000000000000
+    skip_driver_during_force_gt: false

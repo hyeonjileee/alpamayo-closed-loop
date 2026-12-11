@@ -1,0 +1,15 @@
+CoC-CFG Alpasim
+Copyright 2026 Q2B04 contributors and JM experiment contributors
+
+Licensed under Apache License 2.0; see LICENSE.
+
+The original Q2B04 model, feature, normalization and loss primitives are bundled
+under src/coc_cfg_alpasim/_vendor/q2b04. The NuRec-specific pipeline derives from
+the September 2026 JM command-conditioned, GT-timed CoC-CFG experiments.
+provenance/source_map.json records source paths and hashes and packaging changes.
+
+Only the small trained Q-policy heads are distributed. Alpamayo/Qwen model
+weights, NuRec assets, rendered images, replay datasets and the NVIDIA Alpamayo
+source distribution are not included; their respective licenses still apply.
+The Waymo Rater Feedback Score/stop-clamp/submission pipeline is not included.
+Reward in this release is the documented normalized NuRec GT ADE/FDE reward.

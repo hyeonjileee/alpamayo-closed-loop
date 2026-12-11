@@ -1,0 +1,89 @@
+{
+ "summary": {
+  "config": "v1",
+  "scenes": 8,
+  "diverge": 0,
+  "same_as_v1": 8,
+  "by_kind": {
+   "None": 0
+  },
+  "scenes_with_mismatch": 0,
+  "mismatch_calls": 0,
+  "calls": 1456,
+  "logged_calls": 1456
+ },
+ "rows": [
+  {
+   "scene": "clipgt-074e5ee3-d209-438e-8de4-40032539c331",
+   "session": "45b106d0-ce3e-11f1-a091-e52aef30e55d",
+   "calls": 182,
+   "logged": 182,
+   "mismatch": 0,
+   "diverge_t": null,
+   "kind": null
+  },
+  {
+   "scene": "clipgt-0810968d-325e-4478-8d07-cb874aadfc75",
+   "session": "b6b1b92e-ce3e-11f1-950a-1d67fc873d39",
+   "calls": 182,
+   "logged": 182,
+   "mismatch": 0,
+   "diverge_t": null,
+   "kind": null
+  },
+  {
+   "scene": "clipgt-09528162-2142-4082-a31b-decf787c8ada",
+   "session": "b6d4c342-ce3e-11f1-a091-e52aef30e55d",
+   "calls": 182,
+   "logged": 182,
+   "mismatch": 0,
+   "diverge_t": null,
+   "kind": null
+  },
+  {
+   "scene": "clipgt-0d10d2e3-29ef-40cb-b612-94021d98245c",
+   "session": "47337c72-ce3e-11f1-96b5-5f8d9e0b53a2",
+   "calls": 182,
+   "logged": 182,
+   "mismatch": 0,
+   "diverge_t": null,
+   "kind": null
+  },
+  {
+   "scene": "clipgt-0f4b8753-22c6-4440-814d-8cb6d641ffd0",
+   "session": "39d03c22-ce3f-11f1-aef8-41b7818131a8",
+   "calls": 182,
+   "logged": 182,
+   "mismatch": 0,
+   "diverge_t": null,
+   "kind": null
+  },
+  {
+   "scene": "clipgt-1a69f757-4f33-4fd7-98a6-3a026c88b571",
+   "session": "2999142c-ce40-11f1-8a48-332d975eb3a1",
+   "calls": 182,
+   "logged": 182,
+   "mismatch": 0,
+   "diverge_t": null,
+   "kind": null
+  },
+  {
+   "scene": "clipgt-1d6e30bc-00d2-4c1f-b7e5-647719481dfc",
+   "session": "b0460f88-ce41-11f1-83af-4d67c12b453a",
+   "calls": 182,
+   "logged": 182,
+   "mismatch": 0,
+   "diverge_t": null,
+   "kind": null
+  },
+  {
+   "scene": "clipgt-1e31b2ad-e61b-42b9-8c13-d40630d50172",
+   "session": "4b0f7738-ce57-11f1-b128-7b1ff12ba6dd",
+   "calls": 182,
+   "logged": 182,
+   "mismatch": 0,
+   "diverge_t": null,
+   "kind": null
+  }
+ ]
+}

@@ -1,0 +1,3 @@
+# @package _global_
+# SFT diagnosis: the evaluation contract (ec2) unchanged. Only the renderer
+# harmonizer follows the per-scene assignment (sft_harmonizer=on|off).

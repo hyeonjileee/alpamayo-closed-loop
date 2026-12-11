@@ -1,0 +1,85 @@
+{
+ "w_mode": "state",
+ "w": [
+  0.3,
+  3.0
+ ],
+ "emph": 2.0,
+ "cap_push": 0.05,
+ "sources": {
+  "G1": {
+   "labels_ok": 1325,
+   "no_c3": 0,
+   "nav_conflict": 10,
+   "nav_missing": 0,
+   "no_coc": 0,
+   "no_pack": 0,
+   "rows": 1315,
+   "scenes": 344
+  }
+ },
+ "emphasis_counts": {
+  "fast": 421,
+  "turn": 304,
+  "edge": 35,
+  "off1m": 425,
+  "emphasised": 448,
+  "rows": 1315
+ },
+ "val": {
+  "G1": {
+   "rows": 133,
+   "scenes": 39
+  }
+ },
+ "side_balance_by_band": {
+  "standstill": {
+   "rows": 12,
+   "mean_c3_before_m": -0.58,
+   "mean_c3_after_m": 0.023,
+   "within_cap": true,
+   "left_x": 1.0,
+   "right_x": 0.05
+  },
+  "<30 km/h": {
+   "rows": 336,
+   "mean_c3_before_m": -0.4,
+   "mean_c3_after_m": 0.025,
+   "within_cap": true,
+   "left_x": 1.0,
+   "right_x": 0.497
+  },
+  "30-54": {
+   "rows": 467,
+   "mean_c3_before_m": -0.345,
+   "mean_c3_after_m": 0.025,
+   "within_cap": true,
+   "left_x": 1.0,
+   "right_x": 0.593
+  },
+  ">=54": {
+   "rows": 367,
+   "mean_c3_before_m": 0.491,
+   "mean_c3_after_m": 0.025,
+   "within_cap": true,
+   "left_x": 0.463,
+   "right_x": 1.0
+  }
+ },
+ "weight_on_top40pct_rows": 0.571,
+ "max_row_over_median": 2.01,
+ "share_by_src": {
+  "G1": 1.0
+ },
+ "share_by_band": {
+  "30-54": 0.4261,
+  "<30 km/h": 0.271,
+  ">=54": 0.2954,
+  "standstill": 0.0075
+ },
+ "max_scene_share": 0.0144,
+ "train_rows": 1182,
+ "train_scenes": 305,
+ "c3_abs_median_m": 0.925,
+ "sft_train_rows": 55177
+}

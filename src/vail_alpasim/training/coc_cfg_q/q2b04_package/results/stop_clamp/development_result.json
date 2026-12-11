@@ -1,0 +1,11 @@
+{
+  "development_scenes": 478,
+  "fit_objective": "rfs_metric",
+  "label_mode": "selected",
+  "source_selected_rfs": 8.307105828525412,
+  "stop_clamp_rfs": 8.310876846313477,
+  "delta_rfs": 0.0037710177880647677,
+  "stop_clamp_targetADE_3s": 1.103771686553955,
+  "stop_clamp_targetADE_5s": 2.461822748184204,
+  "params_sha256": "93e295dae398f9e6d61af799bc6e418ec57eb52dd5239cbc70c7c449dba23644"
+}

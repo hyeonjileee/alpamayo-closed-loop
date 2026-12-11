@@ -1,0 +1,11 @@
+{
+  "work_dir": "../work",
+  "scenes_dir": "../data/scenes",
+  "scene_manifest": "../data/scene_manifest.json",
+  "coc_dir": "../data/coc",
+  "coc_validation": "../data/coc_validation.json",
+  "model_id": "nvidia/Alpamayo-1.5-10B",
+  "model_revision": "7aba8293c09993f2e125c6819df05d7fa3e873ea",
+  "gpu_uuid": null
+}
+

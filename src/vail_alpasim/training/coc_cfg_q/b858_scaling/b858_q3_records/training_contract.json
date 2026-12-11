@@ -1,0 +1,33 @@
+{
+  "arm": "B858",
+  "parent": {
+    "checkpoint_sha256": [
+      "731a5d08621c36088d9f811272f5edc5c767408f79327d5582d9be0cef27ff54",
+      "992e9d45436f2d60183bf20c051c78551080810774c721e21136fc27fa72147e",
+      "03c0a49ee80a770e14afa63fe528428318ef6b418d784655a6ed74931fdd2cdf",
+      "5d7e51d4590783904929bf451ede4f88a796334a41ad0ace3d0a86676cdcd8ac"
+    ],
+    "manifest_sha256": "48fe096cc6146d1a38dd26dfa09dfd8c3d37191b3b8729ab360d6ab26301de1f",
+    "paths": [
+      "<ALPASIM_FORK>/plugins/jm_driver/experiments/0915_w8_coc_cfg_data_scaling_q6/runs/B858/checkpoints/q2_anchor0p5_lambda0p01/seed0.pt",
+      "<ALPASIM_FORK>/plugins/jm_driver/experiments/0915_w8_coc_cfg_data_scaling_q6/runs/B858/checkpoints/q2_anchor0p5_lambda0p01/seed1.pt",
+      "<ALPASIM_FORK>/plugins/jm_driver/experiments/0915_w8_coc_cfg_data_scaling_q6/runs/B858/checkpoints/q2_anchor0p5_lambda0p01/seed2.pt",
+      "<ALPASIM_FORK>/plugins/jm_driver/experiments/0915_w8_coc_cfg_data_scaling_q6/runs/B858/checkpoints/q2_anchor0p5_lambda0p01/seed3.pt"
+    ],
+    "root": "<ALPASIM_FORK>/plugins/jm_driver/experiments/0915_w8_coc_cfg_data_scaling_q6/runs/B858/checkpoints/q2_anchor0p5_lambda0p01",
+    "validation_sha256": "0a52fc6cc235bf324e204f9f3a46fc2d9ff012b1c79e615359296eba0690bde8"
+  },
+  "plan_sha256": "963daf127f75e666a95775e59240460458e9f18ce03a2db11bfde777322231eb",
+  "replay_sha256": {
+    "1": "8a3126f50aac84b2f0d100fa071d268fe9e4f259103444e37781c1904f5c75e4",
+    "2": "8e7f3219bce4645547ed0fef5c09addf1be57d9fe3e96fd8c0e68bc295c5bdec",
+    "3": "c44a2e444d28ffb3b26d6f63143d48e8e76ff49acf540f168c032d3086a9e693"
+  },
+  "source_contract_sha256": "95aaf3a9054ef8c536972b49cf7c50fc78261f411abd4209c272cf6154bd32f8",
+  "stage": 3,
+  "stage_weights": {
+    "d1": 0.16,
+    "d2": 0.4,
+    "d3": 1.0
+  }
+}

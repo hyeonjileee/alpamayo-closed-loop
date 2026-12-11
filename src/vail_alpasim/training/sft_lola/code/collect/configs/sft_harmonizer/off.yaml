@@ -1,0 +1,17 @@
+# @package _global_
+# Renderer command of the ec2 preset with the harmonizer off. Only this flag differs.
+services:
+  renderer:
+    command:
+      - "${defines.renderer_entrypoint}"
+      - "serve-grpc"
+      - "--port={port}"
+      - "--host=0.0.0.0"
+      - "--artifact-glob=<MOUNT>/{sceneset}/**/*.usdz"
+      - "--egocar-hood-dir=<MOUNT>"
+      - "--no-enable-nrend"
+      - "--no-enable-harmonizer"
+      - "--download-cache-dir /tmp/nre-cache-dir"
+      - "--cache-size=${defines.nre_cache_size}"
+      - "--max-workers=${defines.nre_max_workers}"
+      - "--enable-editing-actors"

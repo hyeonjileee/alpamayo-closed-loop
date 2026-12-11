@@ -1,0 +1,28 @@
+host: ${oc.env:ALPASIM_DRIVER_HOST,0.0.0.0}
+port: ${oc.env:ALPASIM_DRIVER_PORT,${oc.env:JM_A15_W8_DRIVER_PORT,16789}}
+log_level: INFO
+model:
+  model_type: jm_alpamayo15_w8_bundle
+  checkpoint_path: ${oc.env:JM_A15_W8_ARTIFACT}
+  device: cuda
+  tokenizer_path: null
+  use_classifier_free_guidance_nav: false
+inference:
+  use_cameras:
+    - camera_cross_left_120fov
+    - camera_front_wide_120fov
+    - camera_cross_right_120fov
+    - camera_front_tele_30fov
+  max_batch_size: 1
+  subsample_factor: 1
+  context_length: 4
+  output_frequency_hz: 10
+route:
+  default_command: 2
+  use_waypoint_commands: true
+  command_distance_threshold: 3.0
+  min_lookahead_distance: 20.0
+trajectory_optimizer:
+  enabled: false
+output_dir: ${oc.env:JM_A15_W8_DRIVER_OUTPUT,/tmp/jm_a15_w8_driver_output}
+plot_debug_images: false

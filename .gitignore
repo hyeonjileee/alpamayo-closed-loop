@@ -1,0 +1,31 @@
+# weights (GitHub Release / download scripts, never in git)
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.bin
+*.npz
+# data and logs
+/data/
+/weights/
+runs/
+logs/
+*.log
+*.asl
+*.usdz
+*.parquet
+*.mp4
+# downloaded Release assets and generated outputs
+/_downloads/
+/out/
+# secrets
+.env
+.env.*
+*.netrc
+# python / editors
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.vscode/
+.idea/

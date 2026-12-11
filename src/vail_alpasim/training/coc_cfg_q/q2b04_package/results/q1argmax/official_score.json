@@ -1,0 +1,22 @@
+{
+  "status": "OFFICIAL_WAYMO_TEST_RESULT",
+  "method_name": "VAILQ1Argmax",
+  "official_metrics": {
+    "Average Score": 8.059928,
+    "Construction Score": 8.271568,
+    "Intersection Score": 8.062425,
+    "Pedestrian Score": 8.134881,
+    "Cyclist Score": 7.8399425,
+    "Multi Lane Maneuver Score": 8.123883,
+    "Single Lane Maneuver Score": 8.399418,
+    "Cut In Score": 8.122651,
+    "Foreign Object Debris Score": 8.368825,
+    "Special Vehicle Score": 8.2111,
+    "Spotlight Score": 7.359607,
+    "Others Score": 7.7649107,
+    "ADE at 3 seconds": 1.1771341,
+    "ADE at 5 seconds": 2.6020281
+  },
+  "submission_tar_sha256": "74d20075f282a77a3665062427dfc30b1d1d95382f23ce7503bbeec8dde609ed",
+  "leaderboard_screenshot_sha256": "3305c3eed7f1452b5b898cd37db622bf9e25f916afbf9801792f3af7d2b7ae05"
+}

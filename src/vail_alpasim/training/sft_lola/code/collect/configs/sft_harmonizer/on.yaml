@@ -1,0 +1,28 @@
+# @package _global_
+# Renderer command of the ec2 preset with the harmonizer on.
+#
+# The harmonizer weights (harmonizer_nontemporal.pt) are fetched from HuggingFace
+# on every renderer start and cached at <HOME>/nre/harmonizer inside the
+# container, which costs 111 s per chunk (measured). Mounting a host directory
+# there makes it a one-time download for the whole collection.
+services:
+  renderer:
+    volumes:
+      - "${scenes.scene_cache}:<MOUNT>"
+      - "${defines.sensordata}/ego-hoods:<MOUNT>"
+      - "<NUREC_ROOT>:<NUREC_ROOT>"
+      - "<NUREC_ROOT>:<NUREC_ROOT>"
+      - "<SFT_ROOT>/cache/nre_harmonizer:<HOME>/nre/harmonizer"
+    command:
+      - "${defines.renderer_entrypoint}"
+      - "serve-grpc"
+      - "--port={port}"
+      - "--host=0.0.0.0"
+      - "--artifact-glob=<MOUNT>/{sceneset}/**/*.usdz"
+      - "--egocar-hood-dir=<MOUNT>"
+      - "--no-enable-nrend"
+      - "--enable-harmonizer"
+      - "--download-cache-dir /tmp/nre-cache-dir"
+      - "--cache-size=${defines.nre_cache_size}"
+      - "--max-workers=${defines.nre_max_workers}"
+      - "--enable-editing-actors"

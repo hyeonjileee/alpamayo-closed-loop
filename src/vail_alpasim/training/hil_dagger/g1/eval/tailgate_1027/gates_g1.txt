@@ -1,0 +1,8 @@
+== g1 75
+tail gate: on-track straight moments with a start lean >= 0.15 m: n 80 (34 scenes); > 0.8 m off at 3 s: start 2.5% -> new 3.8% (allowed <= 4.5%) -> PASS; all straight moments n 272: > 0.8 m 0.7% -> 1.1%; mean |err| 14.0 -> 13.3 cm
+== g1 150
+tail gate: on-track straight moments with a start lean >= 0.15 m: n 80 (34 scenes); > 0.8 m off at 3 s: start 2.5% -> new 6.2% (allowed <= 4.5%) -> FAIL; all straight moments n 272: > 0.8 m 0.7% -> 1.8%; mean |err| 14.0 -> 13.6 cm
+== g1 225
+tail gate: on-track straight moments with a start lean >= 0.15 m: n 80 (34 scenes); > 0.8 m off at 3 s: start 2.5% -> new 3.8% (allowed <= 4.5%) -> PASS; all straight moments n 272: > 0.8 m 0.7% -> 1.1%; mean |err| 14.0 -> 13.4 cm
+== g1 final
+tail gate: on-track straight moments with a start lean >= 0.15 m: n 80 (34 scenes); > 0.8 m off at 3 s: start 2.5% -> new 3.8% (allowed <= 4.5%) -> PASS; all straight moments n 272: > 0.8 m 0.7% -> 1.1%; mean |err| 14.0 -> 13.2 cm

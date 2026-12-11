@@ -1,0 +1,8 @@
+tag hyb_lond50_gon lora <SFT_ROOT>/dagger/runs/lond50/lora_final.pt sha fa616e4b9973a10fe4b7a7e58d29852dde1145776e2dcc1026e10a4a32c62539 port 48000 out <SFT_ROOT>/gcol_v1 batch 74
+401562400910127484a28b6e5a51b889232a716ae208eaf40ea82704d1bbf786  <HOME>/jm/SFT/sft/dagger/lond_states.py
+a8f4d8e8f565bd247630a7be32ee2f82bfb28d9fa52315d62094c29995e498f3  <SFT_ROOT>/analysis/qsel/gdagger/code/pack.py
+45f448dae20f8d1db72a6add7167cfc9d8eed6550109d9c603eb0e2c3ef8579e  <SFT_ROOT>/analysis/qsel/gdagger/code/pack_scenes.py
+cbf1c2d6f3f35c048b10eb18f9a1f40ce9d97eee416e2ae6a72b8dfca582b6b1  <HOME>/jm/SFT/sft/dagger/coc_from_rollout.py
+32b482a04b9298cea601206d29cc41d477e64fdbb4a906edb3c7ee7fc8c9951b  <HOME>/jm/SFT/sft/dagger/nav_conflict.py
+54932b87db9847be40e609918045b0e3a0cbabc603f146e6d2a6aae3670487a2  run_gcol_v1b.sh
+10-22 21:53 start

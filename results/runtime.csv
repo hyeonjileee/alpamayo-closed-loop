@@ -1,0 +1,12 @@
+metric,model,value,unit,source
+vram_peak,baseline,23.0,GiB,"design review (11-11) and final presentation; Alpamayo 1.5 BF16 as released; raw log not in this repository"
+vram_peak,v1,16074,MiB,"official PAI-AV evaluation of the V1 image (09-23), driver peak; = 15.7 GiB"
+vram_peak,vail_pp,15850,MiB,"technical report (final driver incl. Safety Vision and Safety Harness); local runs logged 15788-15828 MiB; = 15.5 GiB"
+latency_per_call,baseline,1.1,s,"design review (11-11): BF16 model, one plan per Drive call; raw log not in this repository"
+latency_per_call,v1,0.23,s,"final presentation (average per Drive call with the cached plan); raw log not in this repository"
+latency_per_call,vail_pp,0.22,s,"final presentation (average per Drive call with the cached plan); raw log not in this repository"
+fresh_plan_median,vail_pp,2.93,s,"technical report: one fresh plan on an RTX 5090, median (p90 3.45 s)"
+wall_clock_987,v1,9959.5,s,"official PAI-AV evaluation (987 rollouts, limit 14,400 s)"
+wall_clock_987,vail,10444.736,s,"official PAI-AV evaluation (987 rollouts, limit 14,400 s)"
+wall_clock_987,vail_plus,10040.685,s,"official PAI-AV evaluation (987 rollouts, limit 14,400 s)"
+wall_clock_987,vail_pp,10161.692,s,"official PAI-AV evaluation (987 rollouts, limit 14,400 s)"

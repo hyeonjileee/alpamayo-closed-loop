@@ -1,0 +1,28 @@
+{
+  "checkpoint_sha256": [
+    "31761d4a593f7bc89a8d67d5a03a9f128dba226d10d7491da271eee50559caa3",
+    "9712163236bcc195387df270d04009dcdd595d1606280518dad25adb1e440589",
+    "411c2a2463943abcc88872c9bb161e18f8957cd8513da003ff51dcee4177b5a1",
+    "8355e5347ce193a4266fa9621134ed620f7c4114a66e0d7e5aa18f274ae91f8c"
+  ],
+  "errors": [],
+  "inference_action_penalty": 0.0,
+  "manifest_sha256": "b43372b299bab2e3eb42cb61f0998c1dfe9af1592435937b3f8851e1262e6958",
+  "members": 4,
+  "status": "valid",
+  "target_contract": {
+    "anchor_departure_factor": 0.5,
+    "anchor_weight": 0.5,
+    "baseline_weight": 1.0,
+    "formula": "clip(advantage - (C(w) - C(base_w)), -4, 4), where C(w)=0.01*(0.5*I[w!=0.5]+abs(w-0.5))",
+    "inference_action_penalty": 0.0,
+    "lambda": 0.01,
+    "name": "nurec_gt_regularized_advantage_anchor0p5_lambda0p01_v1",
+    "penalty_application": "training_target_once",
+    "source_target": "candidate_reward - same-state w=1 reward",
+    "target_clip": [
+      -4.0,
+      4.0
+    ]
+  }
+}

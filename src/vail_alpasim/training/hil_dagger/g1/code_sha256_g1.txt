@@ -1,0 +1,5 @@
+a0c96b3a2d95bd5d558e60f0b37a2a56b6168a6a2b51743083aeda4fba958f1b  <SFT_ROOT>/analysis/qsel/gdagger/manifest/g1b_sft.parquet
+ec77c068315a12801d618a0be7b2b0f899c070d71f818923a567a6bc17da17ae  <SFT_ROOT>/analysis/qsel/gdagger/manifest/g1b_dag.parquet
+2e854f7d691ef5d95608c9edecf0ef28a0f4e07a04166239ab805b34f8f55f3b  <SFT_ROOT>/analysis/qsel/gdagger/manifest/g1b_dag.labels.npz
+fa616e4b9973a10fe4b7a7e58d29852dde1145776e2dcc1026e10a4a32c62539  <SFT_ROOT>/dagger/runs/lond50/lora_final.pt
+579c7fa9581c528c5eb3c881731e851610ec90a5d7ffec892568af2d88712119  g1_train.sh

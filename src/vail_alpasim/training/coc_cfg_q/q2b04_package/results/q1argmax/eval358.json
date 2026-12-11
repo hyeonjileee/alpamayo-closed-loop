@@ -1,0 +1,10 @@
+{
+  "split": "eval358",
+  "scenes": 358,
+  "selector": "argmax(mean_4_Q - 0.04 * abs(w - 1))",
+  "raw": {"rfs": 8.039109217877094, "minADE_3s": 1.250885195530726, "minADE_5s": 2.7325189944134074},
+  "stop_clamp": {"rfs": 8.291669553072625, "minADE_3s": 1.1565628491620115, "minADE_5s": 2.541627932960894},
+  "decisions": 3580,
+  "nonbase_decisions": 196,
+  "changed_scenes": 82
+}

@@ -1,0 +1,14 @@
+Q2B04
+Copyright 2026 Q2B04 contributors
+
+This source release is licensed under Apache License 2.0.
+
+The Rater Feedback Score implementation in src/q2b04/rfs.py is derived from
+the Waymo Open Dataset evaluation utility and retains its Waymo copyright and
+Apache-2.0 notice.
+
+Alpamayo source code is distributed separately by NVIDIA under its own
+license. Model weights, the Waymo Open Dataset, and Qwen model assets are not
+included in this repository and remain subject to their respective licenses
+and terms. The bundled .pt files contain only the small Q-policy heads trained
+by this project; they do not contain Alpamayo or Qwen weights.
